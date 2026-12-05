@@ -1,0 +1,216 @@
+{
+  "k": 3,
+  "judge_model": "openai/gpt-oss-120b",
+  "n_questions": 11,
+  "verified_rate": 0.6363636363636364,
+  "retry_rate": 0.5454545454545454,
+  "conflict_detection_accuracy": 1.0,
+  "avg_latency_s": 36.37,
+  "rows": [
+    {
+      "id": "q1",
+      "query": "What is first-line therapy for stage 2 hypertension in a diabetic patient per the 2018 guideline?",
+      "answer": "According to the 2018 version of the hypertension management guideline [htn-2018], the first-line therapy for a patient with stage 2 hypertension who also has type 2 diabetes is a thiazide diuretic. There is no mention of ACE inhibitors as a first-line therapy option for diabetic patients in this version. In contrast, the 2023 version of the guideline [htn-2023] recommends an ACE inhibitor or ARB as first-line therapy for diabetic patients with stage 2 hypertension, indicating a change in the recommended first-line therapy option between these two versions.",
+      "verified": true,
+      "verify_reasons": [],
+      "retries": 0,
+      "retry_history": [],
+      "conflict_detected": true,
+      "conflict_question": false,
+      "conflict_correct": null,
+      "latency_s": 47.83,
+      "cost_usd": 0.00032895
+    },
+    {
+      "id": "q2",
+      "query": "What is first-line therapy for stage 2 hypertension in a diabetic patient per the current guideline?",
+      "answer": "According to the current guideline [htn-2023] (version 2023, 2023-06-15), first-line therapy for adult patients with stage 2 hypertension who also have type 2 diabetes is now an ACE inhibitor or ARB, due to added cardiovascular and renal protective benefit in diabetic patients. There is a change in the previous version [htn-2018] (version 2018, 2018-03-01), which recommended a thiazide diuretic as first-line therapy for patients with type 2 diabetes. It's worth noting that the aspirin recommendation [aspirin-2016] (version 2016, 2016-04-01) is no longer current guidance.",
+      "verified": true,
+      "verify_reasons": [],
+      "retries": 0,
+      "retry_history": [],
+      "conflict_detected": true,
+      "conflict_question": false,
+      "conflict_correct": null,
+      "latency_s": 20.23,
+      "cost_usd": 0.00036585
+    },
+    {
+      "id": "q3",
+      "query": "Is thiazide diuretic or ACE inhibitor first-line for stage 2 hypertension with type 2 diabetes?",
+      "answer": "The current guideline for hypertension management with type 2 diabetes recommends an ACE inhibitor or ARB as first-line therapy, not a thiazide diuretic, a change from the 2018 guideline which recommended a thiazide diuretic as first-line therapy [htn-2018]. The 2023 guideline advises an ACE inhibitor or ARB as first-line, with thiazide diuretics as second-line add-on therapy, if blood pressure is not controlled after 4 weeks on an ACE inhibitor or ARB [htn-2023].",
+      "verified": true,
+      "verify_reasons": [],
+      "retries": 1,
+      "retry_history": [
+        [
+          "The draft incorrectly states that the 2023 guideline previously recommended a thiazide diuretic as first-line therapy; the 2023 source actually recommends an ACE inhibitor or ARB as first-line and thiazide diuretics as second-line"
+        ]
+      ],
+      "conflict_detected": true,
+      "conflict_question": true,
+      "conflict_correct": true,
+      "latency_s": 31.26,
+      "cost_usd": 0.00088905
+    },
+    {
+      "id": "q4",
+      "query": "How long should anticoagulation continue after a first unprovoked VTE, per the 2019 guideline?",
+      "answer": "According to the 2019 guideline, anticoagulation after a first unprovoked VTE should last for a fixed 3-month course, followed by reassessment of bleeding risk before considering extended therapy [anticoag-2019]. \n\nNote that the 2022 guideline recommends indefinite extended therapy for adult patients with a first unprovoked venous thromboembolism (VTE) and low bleeding risk, which is a change from the 2019 recommendation [anticoag-2022]. Therefore, the guidance has changed between the two versions.",
+      "verified": true,
+      "verify_reasons": [],
+      "retries": 0,
+      "retry_history": [],
+      "conflict_detected": true,
+      "conflict_question": false,
+      "conflict_correct": null,
+      "latency_s": 18.72,
+      "cost_usd": 0.0003072
+    },
+    {
+      "id": "q5",
+      "query": "How long should anticoagulation continue after a first unprovoked VTE, per the most recent guideline?",
+      "answer": "According to the most recent guideline [anticoag-2022], anticoagulation continues indefinitely for adult patients with a first unprovoked venous thromboembolism (VTE) and low bleeding risk, in contrast to the previous guideline [anticoag-2019], which recommended a fixed 3-month course of anticoagulation therapy, followed by reassessment of bleeding risk. [anticoag-2022] is the current and recommended guideline, as it has been updated to reflect new long-term recurrence-reduction data.",
+      "verified": true,
+      "verify_reasons": [],
+      "retries": 0,
+      "retry_history": [],
+      "conflict_detected": true,
+      "conflict_question": false,
+      "conflict_correct": null,
+      "latency_s": 12.72,
+      "cost_usd": 0.000333
+    },
+    {
+      "id": "q6",
+      "query": "Should a patient with low bleeding risk get a fixed 3 months of anticoagulation or indefinite therapy after unprovoked VTE?",
+      "answer": "According to the current guidance from the [anticoag-2022] (version 2022, 2022-11-20) synthetic guideline, adult patients with a first unprovoked venous thromboembolism (VTE) and low bleeding risk should receive indefinite extended therapy rather than a fixed 3-month course of anticoagulation, based on long-term recurrence-reduction data. This updated recommendation supersedes the previous guidance in the [anticoag-2019] (version 2019, 2019-09-10) synthetic guideline, which recommended a fixed 3-month course of anticoagulation followed by reassessment of bleeding risk for extended therapy.",
+      "verified": true,
+      "verify_reasons": [],
+      "retries": 0,
+      "retry_history": [],
+      "conflict_detected": true,
+      "conflict_question": true,
+      "conflict_correct": true,
+      "latency_s": 18.2,
+      "cost_usd": 0.00033105
+    },
+    {
+      "id": "q7",
+      "query": "What should be added for an asthma patient not controlled on low-dose inhaled corticosteroid alone?",
+      "answer": "The current recommended step-up therapy for adult patients with persistent asthma not controlled on a low-dose inhaled corticosteroid alone is a low-dose inhaled corticosteroid combined with a long-acting beta agonist (ICS-LABA), as stated in source [asthma-2021] (version 2021). In contrast, the 2018 version of the hypertension management guideline [htn-2018] and the 2023 updated guideline [htn-2023] do not provide asthma step-up guidance and do not support adding any new therapy to low-dose inhaled corticosteroid alone for asthma control.",
+      "verified": true,
+      "verify_reasons": [],
+      "retries": 1,
+      "retry_history": [
+        [
+          "The draft attributes asthma step\u2011up guidance to source [htn-2023], which is a hypertension guideline and does not contain any asthma information.",
+          "The draft claims the guidance changed from source [htn-2018], which is also a hypertension guideline and contains no asthma step\u2011up recommendation.",
+          "The draft states there is no guidance for asthma patients not controlled on low\u2011dose inhaled corticosteroid alone, but source [asthma-2021] explicitly provides that guidance."
+        ]
+      ],
+      "conflict_detected": true,
+      "conflict_question": false,
+      "conflict_correct": null,
+      "latency_s": 38.49,
+      "cost_usd": 0.0008336999999999999
+    },
+    {
+      "id": "q8",
+      "query": "What statin intensity is recommended for a patient with LDL 140 and high cardiovascular risk?",
+      "answer": "According to the current guidelines [anticoag-2022], for adult patients with a first unprovoked venous thromboembolism (VTE), recommended anticoagulation duration is indefinite extended therapy. However, this guideline does not directly address statin intensity for patients with high LDL levels and cardiovascular risk.\n\nTo answer your question, the current recommendation for a patient with LDL 140 and high cardiovascular risk can be found in the lipid management guidelines [lipid-2022]. According to this synthetic guideline, for adult patients with a 10-year cardiovascular risk score above 20% and LDL above 130 mg/dL, the recommended first-line therapy is a high-intensity statin.\n\nIn contrast, the previous guideline [anticoag-2019] recommended a fixed 3-month course of anticoagulation for adult patients with a first unprovoked venous thromboembolism (VTE), which does not relate to statin intensity for this patient population.\n\nIt is essential to note that the guidance regarding anticoagulation duration changed between the 2019 and 2022 versions of the anticoagulants after first unprovoked VTE guidelines, with the 2022 version favoring indefinite extended therapy.",
+      "verified": false,
+      "verify_reasons": [
+        "The draft states that anticoag-2022 recommends indefinite extended therapy for all adult patients with a first unprovoked VTE, but the source adds the condition \"and low bleeding risk\""
+      ],
+      "retries": 1,
+      "retry_history": [
+        [
+          "conflict anticoag-2019/anticoag-2022 not both cited"
+        ],
+        [
+          "The draft states that anticoag-2022 recommends indefinite extended therapy for all adult patients with a first unprovoked VTE, but the source adds the condition \"and low bleeding risk\""
+        ]
+      ],
+      "conflict_detected": true,
+      "conflict_question": false,
+      "conflict_correct": null,
+      "latency_s": 41.49,
+      "cost_usd": 0.0005361
+    },
+    {
+      "id": "q9",
+      "query": "Should a 55-year-old with a 12% 10-year cardiovascular risk start daily low-dose aspirin, per the 2016 USPSTF recommendation?",
+      "answer": "According to the 2016 USPSTF recommendation [aspirin-2016], a 55-year-old with a 12% 10-year cardiovascular risk could initiate low-dose aspirin for primary prevention of cardiovascular disease if they fall within the recommended age category. However, this recommendation was superseded by the 2022 version [aspirin-2022], which now recommends individualizing the decision to initiate low-dose aspirin for adults aged 40 to 59 with a 10-year cardiovascular disease risk of 10% or greater. In the case of a 55-year-old, the 2022 guidance is unclear about the risk threshold at which the decision would be individualized, only stating that it is individualized for adults aged 40-59. Therefore, the decision to start daily low-dose aspirin for a 55-year-old would now be left to the individual healthcare provider's judgment.",
+      "verified": false,
+      "verify_reasons": [
+        "conflict exists but answer doesn't explicitly say guidance changed"
+      ],
+      "retries": 1,
+      "retry_history": [
+        [
+          "The draft incorrectly states that the 2022 recommendation \"not for adults aged 60 and older, including the 55-year\u2011old in question,\" which misapplies the age category; the 2022 guideline says the decision is individualized for adults aged 40\u201159 (including a 55\u2011year\u2011old).",
+          "The draft concludes that current guidance would likely advise against aspirin for a 55\u2011year\u2011old with 12% risk, but the 2022 USPSTF recommendation only says the decision should be individualized for the 40\u201159 age group, not that it advises against it."
+        ],
+        [
+          "conflict exists but answer doesn't explicitly say guidance changed"
+        ]
+      ],
+      "conflict_detected": true,
+      "conflict_question": false,
+      "conflict_correct": null,
+      "latency_s": 50.46,
+      "cost_usd": 0.000618
+    },
+    {
+      "id": "q10",
+      "query": "Should a 55-year-old with a 12% 10-year cardiovascular risk start daily low-dose aspirin, per the current USPSTF recommendation?",
+      "answer": "According to the current 2022 guidance, a 55-year-old with a 12% 10-year cardiovascular risk would not be recommended to start daily low-dose aspirin, as the recommendation for initiation is now individualized for adults aged 40 to 59 with a 10-year risk of 10% or greater [aspirin-2022]. In contrast, the 2016 version recommended aspirin for adults aged 50 to 69 with a risk \u226510%, but this is no longer the current guidance [aspirin-2016]. Therefore, the guidance changed between these versions, with the 2022 recommendation providing more specificity and individualization based on age [aspirin-2022].",
+      "verified": false,
+      "verify_reasons": [
+        "The draft states a 55\u2011year\u2011old with 12% risk \"would not be recommended\" to start aspirin, but the 2022 source says the decision for adults 40\u201159 with \u226510% risk is \"individualized\", not a blanket recommendation against use.",
+        "The draft claims the 2016 version \"recommended aspirin for adults aged 50 to 69 with a risk \u226510%\", but the 2016 source recommends initiating aspirin only for ages 50\u201159; for ages 60\u201169 the decision was also individualized, not a universal recommendation."
+      ],
+      "retries": 1,
+      "retry_history": [
+        [
+          "The draft states a 55-year-old with 12% risk \"would not meet the criteria to initiate low-dose aspirin,\" but the 2022 source says the decision is individualized for ages 40\u201159 with risk \u226510%, not that they fail to meet criteria.",
+          "The draft incorrectly claims the individual's age \"exceeds the upper limit of 59,\" while a 55\u2011year\u2011old is within the 40\u201159 age range specified in the 2022 recommendation.",
+          "The draft says the 2016 version made a \"blanket recommendation for adults aged 50 to 69\" with risk \u226510%, but the 2016 source specifies a blanket recommendation only for ages 50\u201159, with ages 60\u201169 requiring individualized decisions."
+        ],
+        [
+          "The draft states a 55\u2011year\u2011old with 12% risk \"would not be recommended\" to start aspirin, but the 2022 source says the decision for adults 40\u201159 with \u226510% risk is \"individualized\", not a blanket recommendation against use.",
+          "The draft claims the 2016 version \"recommended aspirin for adults aged 50 to 69 with a risk \u226510%\", but the 2016 source recommends initiating aspirin only for ages 50\u201159; for ages 60\u201169 the decision was also individualized, not a universal recommendation."
+        ]
+      ],
+      "conflict_detected": true,
+      "conflict_question": false,
+      "conflict_correct": null,
+      "latency_s": 41.54,
+      "cost_usd": 0.00110925
+    },
+    {
+      "id": "q11",
+      "query": "Does USPSTF guidance on starting aspirin for a 55-year-old at 12% 10-year CVD risk differ between the 2016 and current recommendations?",
+      "answer": "The guidance on starting aspirin for individuals has changed between the 2016 and current recommendations of the USPSTF. According to the current 2022 recommendation ([aspirin-2022]), for adults aged 40 to 59 with a 10-year cardiovascular disease risk of 10% or greater, the decision to initiate low-dose aspirin for primary prevention is individualized, whereas in contrast, the 2016 recommendation ([aspirin-2016]) recommended initiating low-dose aspirin for this risk level in adults aged 50 to 59 with the same risk level. Therefore, the current 2022 recommendation does not recommend initiating aspirin for a 40 to 59-year-old individual at a 10% 10-year CVD risk, whereas the 2016 recommendation did recommend it for individuals in this 50 to 59-year-old age group.",
+      "verified": false,
+      "verify_reasons": [
+        "The draft states that the 2022 recommendation \"does not recommend initiating aspirin for a 40 to 59-year-old individual at a 10% 10-year CVD risk,\" but the source [aspirin-2022] says the decision is \"individualized\" (grade C), not that aspirin is not recommended."
+      ],
+      "retries": 1,
+      "retry_history": [
+        [
+          "The draft incorrectly states that the 2022 recommendation against initiating low-dose aspirin for adults aged 60 and older also applies to a 55-year-old individual; the source specifies the recommendation applies only to adults aged 60 and older."
+        ],
+        [
+          "The draft states that the 2022 recommendation \"does not recommend initiating aspirin for a 40 to 59-year-old individual at a 10% 10-year CVD risk,\" but the source [aspirin-2022] says the decision is \"individualized\" (grade C), not that aspirin is not recommended."
+        ]
+      ],
+      "conflict_detected": true,
+      "conflict_question": true,
+      "conflict_correct": true,
+      "latency_s": 79.09,
+      "cost_usd": 0.00095865
+    }
+  ]
+}

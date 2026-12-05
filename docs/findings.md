@@ -87,7 +87,25 @@ The model's answer: *"The current guidance from the USPSTF recommends against in
 
 **Why it matters:** the semantic verifier uses the *same* small local model (`llama3.2:3b`) as the synthesizer, in the judge role. A weak model is unreliable at the fact-checking task just as it's unreliable at the answering task — so this isn't "semantic checking solves groundedness," it's "semantic checking trades a known failure mode (silent wrong answers, F6) for a different, visible one (false rejections)." Visible failure is a strictly better place to be for a chaos/reliability harness — a rejected answer can trigger a retry or a "could not verify" response to the user, where a silently-wrong VERIFIED answer cannot — but it is not a free win, and claiming "F6 is fixed" without this context would be exactly the kind of overclaim this project exists to catch itself making.
 
-**Status:** open. The mechanism works as designed (gating on the heuristic, failing closed, one real catch confirmed) but judge-model quality is now the bottleneck. Candidate next step: try a stronger model for the semantic verifier's judge call specifically (even if the synthesizer stays on the cheap local model) and re-measure precision/recall on this same 11-question set before/after, rather than assuming a bigger model fixes it.
+**Status:** resolved — see F8. Judge-model quality was confirmed as the root cause by swapping only the judge model (synthesizer unchanged) and re-measuring on the same 11 questions.
+
+## F8 — swapping the judge model to a stronger one fixes F7's false-positive problem (Stage 7, follow-up)
+
+**Found:** F7 traced the problem to the semantic verifier's judge call using the same weak `llama3.2:3b` model as the synthesizer. Tested the fix directly: added Groq as a second provider to COALAI (`GROQ_ENABLED=true`, a real API key, plus a required COALAI source/config fix — see `DECISIONS.md` #21-23 for why that was necessary and why it's logged as an explicit exception to "COALAI stays unmodified"), and re-ran the identical 11-question eval with `judge_model="openai/gpt-oss-120b"` (Groq) while leaving the synthesizer on the cheap local model.
+
+**Result** (`eval/results/pipeline_v2_groq_judge.json` vs. `pipeline_v1.json`):
+
+| | Heuristic only (Stage 6) | + weak judge (F7) | + strong judge (F8) |
+|---|---|---|---|
+| verified_rate | 1.00 (includes the silent F6 error) | 0.45 | **0.64** |
+| retry_rate | 0.18 | 0.73 | 0.55 |
+| avg latency | 24.4s | 42.3s | 36.4s |
+
+More importantly than the numbers: hand-checking every rejection under the strong judge, they're all **correct catches with precise, quoted reasoning** — e.g. for q10 (the original F6 question), it correctly flagged that the draft said aspirin "would not be recommended" when the source actually says the decision is "individualized" (not a blanket no), and separately caught the exact original F6 pattern (60+ "don't start" rule misapplied to a 55-year-old) in the retry history. No garbled or nonsensical rejections like F7's weak-judge run. The one remaining rejection not from the semantic check (q9) is the pre-existing heuristic/conflict-language issue from F3, unrelated to this change.
+
+**Why it matters:** this confirms the semantic-verifier *mechanism* (gate on heuristic pass, fail closed on bad JSON, compare claim against exact source text) was correct all along — F7 was a judge-model quality problem, not a design problem. Swapping only the judge model, with no other change, took it from "catches real errors but also hallucinates fake ones" to "catches real errors with correct, specific reasoning." The remaining 0.36 non-verified rate is now mostly real synthesizer mistakes worth fixing at the synthesizer/prompt level, not verifier noise.
+
+**Status:** closed. Open follow-up: the synthesizer itself still produces wrong-enough answers ~1/3 of the time on this corpus (that's what the strong judge is now correctly catching) — a candidate next step is improving the synthesizer's prompt or model, not the verifier.
 
 ## Infra note — cost field was nested, not top-level
 

@@ -43,6 +43,7 @@ def run(
     model: str,
     k: int = 3,
     semantic_check: bool = True,
+    judge_model: str | None = None,
 ) -> PipelineResult:
     plan_result = planner.plan(query)
     chunks = retriever_agent.retrieve_for_subqueries(plan_result.subqueries, retriever, k=k)
@@ -57,6 +58,7 @@ def run(
     final_verified = False
     final_reasons: list[str] = ["not yet run"]
     semantic_checked = False
+    judge = judge_model or model
 
     call_start = time.perf_counter()
     for attempt in range(MAX_RETRIES + 1):
@@ -88,7 +90,7 @@ def run(
         elif semantic_check:
             # Only spend the extra LLM call once the free, deterministic checks already pass.
             try:
-                semantic = semantic_verify(chat_result.text, chunks, client, model)
+                semantic = semantic_verify(chat_result.text, chunks, client, judge)
             except (httpx.TransportError, httpx.HTTPStatusError) as exc:
                 return PipelineResult(
                     answer=chat_result.text,

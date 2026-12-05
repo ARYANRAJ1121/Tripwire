@@ -7,7 +7,7 @@
 
 **A chaos-testing harness for multi-agent LLM pipelines.** It runs a real 5-agent clinical-guidelines RAG pipeline through [COALAI](../COALAI) — an existing LLM gateway (routing, budget caps, circuit breakers) — deliberately breaks the gateway mid-request, and measures whether the pipeline fails safely or fails silently. The RAG pipeline is the test workload, not the product; the harness and what it found are.
 
-> **Headline result:** the pipeline's own verifier marked a confidently wrong clinical answer — correct citation, wrong age bracket — as `VERIFIED`. Adding a second, LLM-based verifier caught that exact error, but also introduced false positives of its own, which this project measured and reported rather than hid. See [F6/F7](#findings-the-actual-evidence) below — that negative result is the actual point of a reliability harness: it has to be honest about its own failure modes, not just the system it's testing.
+> **Headline result:** the pipeline's own verifier marked a confidently wrong clinical answer — correct citation, wrong age bracket — as `VERIFIED`. A second, LLM-based verifier was added to catch that; its first version had real false positives of its own (measured and reported, not hidden), traced to a weak judge model, and fixed by swapping the judge model alone. See [F6→F8](#findings-the-actual-evidence) below — the honesty about the intermediate failure is the actual point of a reliability harness, not just the final fix.
 
 ## Contents
 
@@ -67,7 +67,7 @@ Everything left of the gateway is the **test workload** (the RAG pipeline). Ever
 | Area | What's in this repo |
 |---|---|
 | Multi-agent orchestration | Custom 5-stage agent pipeline with a bounded self-correction retry loop — no LangChain/LlamaIndex, so every fault lands at a known, traceable point (`DECISIONS.md` #6). |
-| LLM evaluation & LLM-as-judge | Hand-built eval harness (`eval/`), a heuristic verifier, and a second LLM-based semantic verifier whose own false-positive rate was measured, not assumed (F7). |
+| LLM evaluation & LLM-as-judge | Hand-built eval harness (`eval/`), a heuristic verifier, and a second LLM-based semantic verifier whose own false-positive rate was measured (F7), root-caused to judge-model quality, and fixed by swapping only the judge model (F8) — not by tweaking the mechanism blindly. |
 | Chaos / fault-injection engineering | Two real fault injectors against a live service: Docker container kill/restart and a direct, reversible Postgres ledger write, each with measured recovery time. |
 | Systems reading before writing | Read COALAI's actual source (`accounting/service.py`, `gateway/schemas.py`) before writing any fault-injection SQL or cost-parsing code, to avoid acting on a wrong assumption about undocumented behavior (`DECISIONS.md` #13, #14). |
 | Retrieval | BM25 lexical search with metadata-driven conflict/staleness detection (`supersedes`/`superseded_by`) instead of a blind top-k blend. |
@@ -107,9 +107,10 @@ Full detail, including exact model answers and source text, in [`docs/findings.m
 | F4 | Ollama container killed mid-pipeline | Fails cleanly in **13.97s** (no silent hang), recovers in **23.54s**. No corruption at any point. |
 | F5 | Budget exhausted mid-pipeline | Fails in **0.16s**, no retry — COALAI distinguishes "definitely rejected" from "maybe transient" and doesn't waste time retrying a dead budget. |
 | F6 | Real USPSTF aspirin question, real age-bracket rule | Model cited the right source but applied the 60+ "don't start" rule to a 55-year-old. Heuristic verifier marked it **VERIFIED** — citation was valid, so it had no way to know the content was wrong. |
-| F7 | Added a semantic (LLM-judge) verifier to catch F6-class errors, re-ran the full eval | `verified_rate` dropped from **1.00 → 0.45**, `retry_rate` rose from **0.18 → 0.73**, avg latency rose from **24.4s → 42.3s**. Hand-checked every rejection: the judge caught the real F6 error, but also produced real false positives (rejecting correct answers) — because the judge call uses the same small local model as the synthesizer. The 1.00 "verified" rate before this included the confidently-wrong F6 answer; trading it for more false rejections is a real improvement for a safety-critical system (visible failure beats silent failure) but not a clean win, and judge-model quality is now the open bottleneck. |
+| F7 | Added a semantic (LLM-judge) verifier to catch F6-class errors, re-ran the full eval | `verified_rate` dropped from **1.00 → 0.45**, `retry_rate` rose from **0.18 → 0.73**. Hand-checked every rejection: the judge caught the real F6 error, but also produced real false positives (rejecting correct answers) — traced to the judge call using the same weak local model as the synthesizer. The 1.00 "verified" rate before this included the confidently-wrong F6 answer, so trading it for visible false rejections was already a real improvement, just not a clean one. |
+| F8 | Swapped only the judge model (Groq's `openai/gpt-oss-120b`, synthesizer unchanged), re-ran the same eval | `verified_rate` rose to **0.64**, `retry_rate` fell to **0.55**. Every rejection now carries precise, quoted reasoning instead of garbled false positives — one of them caught the exact original F6 pattern (60+ "don't start" rule misapplied to a 55-year-old) on the first draft. Confirms F7 was a judge-model-quality problem, not a design flaw in the verifier mechanism itself. |
 
-The throughline: a format/citation-only Verifier will tell you a RAG pipeline is "working" right up until it confidently tells a 55-year-old the wrong thing about aspirin, and the harness that's supposed to measure reliability has to be honest about its own new failure mode too, not just the old one.
+The throughline: a format/citation-only Verifier will tell you a RAG pipeline is "working" right up until it confidently tells a 55-year-old the wrong thing about aspirin, and the harness that's supposed to measure reliability has to be honest about its own new failure mode too, not just the old one — and then actually fix it, not just note it.
 
 ## Tech stack
 

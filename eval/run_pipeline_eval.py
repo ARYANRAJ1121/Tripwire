@@ -41,6 +41,7 @@ def main() -> None:
     retriever = BM25Retriever(documents)
     qa_set = json.loads((ROOT / "eval" / "qa_set.json").read_text(encoding="utf-8"))
     model = os.environ.get("TRIPWIRE_GATEWAY_MODEL", "llama3.2:3b")
+    judge_model = os.environ.get("TRIPWIRE_JUDGE_MODEL") or None
     client = GatewayClient()
 
     rows = []
@@ -51,7 +52,7 @@ def main() -> None:
     latencies = []
 
     for item in qa_set:
-        result = pipeline.run(item["query"], retriever, client, model=model, k=K)
+        result = pipeline.run(item["query"], retriever, client, model=model, k=K, judge_model=judge_model)
         verified_count += int(result.verified)
         retried_count += int(result.retries > 0)
         latencies.append(result.latency_s)
@@ -84,6 +85,7 @@ def main() -> None:
 
     summary = {
         "k": K,
+        "judge_model": judge_model or model,
         "n_questions": len(qa_set),
         "verified_rate": verified_count / len(qa_set),
         "retry_rate": retried_count / len(qa_set),
@@ -94,7 +96,8 @@ def main() -> None:
         "rows": rows,
     }
 
-    out_path = ROOT / "eval" / "results" / "pipeline_v1.json"
+    out_name = "pipeline_v2_groq_judge.json" if judge_model else "pipeline_v1.json"
+    out_path = ROOT / "eval" / "results" / out_name
     out_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
     print(f"verified_rate: {summary['verified_rate']:.2f}")
