@@ -1,8 +1,17 @@
 # Tripwire
 
+[![CI](https://github.com/ARYANRAJ1121/Tripwire/actions/workflows/ci.yml/badge.svg)](https://github.com/ARYANRAJ1121/Tripwire/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.11-blue)
+![Tests](https://img.shields.io/badge/tests-26%20passing-brightgreen)
+![Status](https://img.shields.io/badge/status-active-success)
+
 **A chaos-testing harness for multi-agent LLM pipelines.** It runs a real 5-agent clinical-guidelines RAG pipeline through [COALAI](../COALAI) — an existing LLM gateway (routing, budget caps, circuit breakers) — deliberately breaks the gateway mid-request, and measures whether the pipeline fails safely or fails silently. The RAG pipeline is the test workload, not the product; the harness and what it found are.
 
-> **Headline result:** the pipeline's own verifier marked a confidently wrong clinical answer — correct citation, wrong age bracket — as `VERIFIED`. Adding a second, LLM-based verifier caught that exact error, but also introduced false positives of its own, which this project measured and reported rather than hid. See [F6/F7](#findings-the-actual-evidence--full-detail-in-docsfindingsmd) below — that negative result is the actual point of a reliability harness: it has to be honest about its own failure modes, not just the system it's testing.
+> **Headline result:** the pipeline's own verifier marked a confidently wrong clinical answer — correct citation, wrong age bracket — as `VERIFIED`. Adding a second, LLM-based verifier caught that exact error, but also introduced false positives of its own, which this project measured and reported rather than hid. See [F6/F7](#findings-the-actual-evidence) below — that negative result is the actual point of a reliability harness: it has to be honest about its own failure modes, not just the system it's testing.
+
+## Contents
+
+[Quickstart](#quickstart) · [Problem](#problem) · [Architecture](#architecture) · [Skills demonstrated](#skills-demonstrated) · [What's actually built](#whats-actually-built) · [What's not built](#whats-not-built-scoped-out-not-forgotten) · [Findings](#findings-the-actual-evidence) · [Repo layout](#repo-layout)
 
 ## Quickstart
 
@@ -14,9 +23,9 @@ pytest tests/ -q                       # 26 unit tests, no live services needed
 Everything above runs with no external dependencies. Live/chaos runs additionally need [COALAI](../COALAI) running locally and a provisioned tenant key in `.env` (`TRIPWIRE_GATEWAY_URL`, `TRIPWIRE_GATEWAY_API_KEY`, `TRIPWIRE_GATEWAY_MODEL`):
 
 ```powershell
-python eval/run_pipeline_eval.py                       # full 11-question live eval -> eval/results/pipeline_v1.json
-python run_chaos_scenario.py scenarios/ollama_outage.yaml      # kills the Ollama container mid-query, measures recovery
-python run_chaos_scenario.py scenarios/budget_exhaustion.yaml  # drains the tenant's budget mid-query, measures recovery
+python eval/run_pipeline_eval.py                                # full 11-question live eval -> eval/results/pipeline_v1.json
+python run_chaos_scenario.py scenarios/ollama_outage.yaml       # kills the Ollama container mid-query, measures recovery
+python run_chaos_scenario.py scenarios/budget_exhaustion.yaml   # drains the tenant's budget mid-query, measures recovery
 ```
 
 ## Problem
@@ -27,6 +36,43 @@ Multi-agent pipelines fan out several LLM calls per request. Two different thing
 2. **The model is confidently wrong** — it cites the right source but misreads it. Nothing crashes; the answer is just silently incorrect.
 
 Tripwire measures both, with real numbers, against a real gateway, using real (not fabricated) clinical guideline text.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Q[Query] --> P[Planner]
+    P --> R[Retriever\nBM25]
+    R --> C[Conflict /\nstaleness check]
+    C --> S[Synthesizer]
+    S --> HV{Heuristic\nVerifier}
+    HV -- fail --> S
+    HV -- pass --> SV{Semantic\nVerifier}
+    SV -- fail --> S
+    SV -- pass --> OUT[Final answer]
+
+    S -.calls.-> GW[(COALAI Gateway)]
+    SV -.calls.-> GW
+    GW --> OL[Ollama]
+
+    CH[[Chaos Harness]] -.container stop/start.-> OL
+    CH -.budget-drain write.-> PG[(Postgres ledger)]
+    CH -.scenario YAML.-> GW
+```
+
+Everything left of the gateway is the **test workload** (the RAG pipeline). Everything acting on the gateway from outside — the chaos harness — is the **actual deliverable**.
+
+## Skills demonstrated
+
+| Area | What's in this repo |
+|---|---|
+| Multi-agent orchestration | Custom 5-stage agent pipeline with a bounded self-correction retry loop — no LangChain/LlamaIndex, so every fault lands at a known, traceable point (`DECISIONS.md` #6). |
+| LLM evaluation & LLM-as-judge | Hand-built eval harness (`eval/`), a heuristic verifier, and a second LLM-based semantic verifier whose own false-positive rate was measured, not assumed (F7). |
+| Chaos / fault-injection engineering | Two real fault injectors against a live service: Docker container kill/restart and a direct, reversible Postgres ledger write, each with measured recovery time. |
+| Systems reading before writing | Read COALAI's actual source (`accounting/service.py`, `gateway/schemas.py`) before writing any fault-injection SQL or cost-parsing code, to avoid acting on a wrong assumption about undocumented behavior (`DECISIONS.md` #13, #14). |
+| Retrieval | BM25 lexical search with metadata-driven conflict/staleness detection (`supersedes`/`superseded_by`) instead of a blind top-k blend. |
+| Test discipline & CI | 26 unit tests (mocked gateway failures, budget-fault subprocess calls, verifier edge cases), GitHub Actions regression gate on retrieval recall@k. |
+| Infra scripting | `httpx` client against an OpenAI-compatible gateway API, `subprocess`-driven Docker control, raw `psql` for schema-level DB access with no admin API. |
 
 ## What's actually built
 
@@ -51,7 +97,9 @@ Tripwire measures both, with real numbers, against a real gateway, using real (n
 - No Prometheus/Grafana wiring — results are JSON files (`eval/results/*.json`), not a metrics store.
 - No SQLite trace store.
 
-## Findings (the actual evidence — full detail in `docs/findings.md`)
+## Findings (the actual evidence)
+
+Full detail, including exact model answers and source text, in [`docs/findings.md`](docs/findings.md).
 
 | # | What | Result |
 |---|---|---|
@@ -67,6 +115,23 @@ The throughline: a format/citation-only Verifier will tell you a RAG pipeline is
 
 Python, `httpx`, `rank_bm25`, `pytest`, `pyyaml`. COALAI (FastAPI/Postgres/Redis/Ollama) as the unmodified system under test, called only through its OpenAI-compatible API. Docker CLI (via `subprocess`) and direct `psql` for fault injection — no admin API exists for either, so this project reads COALAI's own source first to confirm exact semantics before writing anything (`DECISIONS.md` #13, #14).
 
-## Repo
+## Repo layout
 
-Private: `github.com/ARYANRAJ1121/Tripwire`. Decision log in `DECISIONS.md`, open questions in `OPEN_QUESTIONS.md`, full evidence log in `docs/findings.md`.
+```
+src/tripwire/
+  agents/          planner, retriever, conflict_check, synthesizer, verifier, semantic_verifier
+  chaos/           docker_fault.py, budget_fault.py, scenario_runner.py
+  corpus.py        guideline loader (YAML frontmatter + markdown body)
+  retrieval.py     BM25Retriever
+  gateway_client.py  COALAI API client
+  pipeline.py      wires the 5 agents + retry loop together
+data/guidelines/   9 guideline documents (7 synthetic, 2 real USPSTF-sourced)
+eval/              qa_set.json, run_*_eval.py, check_regression.py, results/
+scenarios/         chaos scenario YAML configs
+tests/             26 unit tests
+docs/findings.md   full evidence log (F1-F7)
+DECISIONS.md       running decision log with reasoning for every nontrivial call
+OPEN_QUESTIONS.md  what's still unresolved
+```
+
+Private repo: `github.com/ARYANRAJ1121/Tripwire`.
