@@ -1,71 +1,55 @@
 # Tripwire
 
-A chaos-testing harness for multi-agent LLM pipelines. It runs a real agent workload through an LLM gateway, deliberately breaks the gateway and its model providers mid-request, and measures whether the system fails safely or fails silently.
+A chaos-testing harness for multi-agent LLM pipelines. It runs a real 5-agent clinical-guidelines RAG pipeline through [COALAI](../COALAI) — an existing LLM gateway (routing, budget caps, circuit breakers) — deliberately breaks the gateway mid-request, and measures whether the pipeline fails safely or fails silently. The RAG pipeline is the test workload, not the product; the harness and what it found are.
 
 ## Problem
 
-Multi-agent pipelines fan out 5-10x more LLM calls per request than a single-call app. Nobody tests what happens when one of those calls fails mid-pipeline: does the system recover cleanly, or does a single agent's failure silently corrupt the final answer with no one noticing? Tripwire answers that with measured numbers instead of assumptions.
+Multi-agent pipelines fan out several LLM calls per request. Two different things can go wrong, and most projects only test for one of them:
 
-## Architecture
+1. **Infrastructure fails** — a model provider goes down, a budget runs out. Does the pipeline fail cleanly, or hang/crash?
+2. **The model is confidently wrong** — it cites the right source but misreads it. Nothing crashes; the answer is just silently incorrect.
 
-```
-RAG agent pipeline (planner -> retriever -> conflict check -> synthesizer -> verifier)
-          |
-          v
-   COALAI gateway  <-------- Tripwire chaos harness (injects faults on schedule)
-          |                          |
-          v                          v
-   Model providers              Result recorder
-   (Ollama/Groq/OpenRouter)          |
-          |                          v
-          +----------------->  Metrics store -> Prometheus -> Grafana -> CI gate
-```
+Tripwire measures both, with real numbers, against a real gateway, using real (not fabricated) clinical guideline text.
 
-**Test subject (the workload):** a 5-agent RAG pipeline over clinical guidelines.
-- Planner: splits a query into sub-questions, flags whether it needs multi-source retrieval.
-- Retriever agents (parallel): hybrid search (BM25 + vector) with reranking.
-- Conflict & staleness check: flags when retrieved chunks disagree or cite a superseded guideline version, instead of silently blending them.
-- Synthesizer: drafts a cited answer, carrying any conflict flags through.
-- Verifier: re-checks the draft is grounded in its citations and that conflicts were actually surfaced; blocks the answer if not.
-- Guardrails: all retrieved text is treated as untrusted (no instruction-following from documents), PII is redacted, ungrounded output is blocked.
+## What's actually built
 
-**System under test:** [COALAI](../COALAI) — existing LLM gateway (routing, fallback, budget caps, circuit breakers). Used as-is via its `/v1/chat/completions` API; not modified by this project.
+**The pipeline under test** (`src/tripwire/`): Planner → Retriever → Conflict/staleness check → Synthesizer → Verifier, with one bounded self-correction retry.
+- Planner: heuristic (regex), not an LLM call — splits comparison-style queries into sub-questions.
+- Retriever: BM25 lexical search (`rank_bm25`) over a 9-document corpus (7 synthetic, clearly labeled as such; 2 real USPSTF-sourced documents with `source_url` provenance).
+- Conflict check: deterministic, metadata-based (`supersedes`/`superseded_by` frontmatter) — flags when retrieval pulls both a guideline and the version it replaced.
+- Synthesizer: drafts a cited answer via COALAI; gets the rejection reason fed back on retry.
+- Verifier: heuristic, zero-LLM-cost — checks for fabricated citations, bare-citation non-answers, and that surfaced conflicts are actually addressed. **Cannot** check whether a citation's content actually supports the specific claim.
+- Semantic verifier: an *additional* LLM call, gated to only run once the heuristic check already passes, that compares the draft's specific claim against the exact source text. Added in Stage 7 to catch what the heuristic structurally can't (see F6/F7 below).
 
-**The harness (the actual deliverable):**
-- Scenario config (YAML) defines fault type, timing, and target.
-- Fault dispatcher routes to one of three injectors:
-  - Process killer — kills the local Ollama process mid-request.
-  - Network fault proxy — injects 5xx responses / added latency on Groq/OpenRouter calls.
-  - Budget drainer — zeros the COALAI ledger balance while calls are in flight.
-- Result recorder captures: recovery time, whether the final answer stayed correct/grounded, cost overrun, error logs.
-- Metrics feed COALAI's existing Prometheus/Grafana stack (new panels: recovery time by fault type, correctness-under-fault %, cost overrun).
-- A CI gate re-runs fixed scenarios on every change and fails the build if recovery time or correctness-under-fault regresses.
+**The harness** (`src/tripwire/chaos/`, `run_chaos_scenario.py`): two fault injectors, run against the live pipeline mid-request —
+- Container stop/start (`docker_fault.py`): kills the Ollama provider container, polls until a real end-to-end query succeeds again.
+- Budget drain (`budget_fault.py`): writes a synthetic ledger charge directly into COALAI's Postgres to exhaust the test tenant's budget, then reverses it.
+
+**Eval + CI**: an 11-question hand-written eval set (`eval/qa_set.json`) — not the originally planned ~100; see `DECISIONS.md` #15 for why — plus a GitHub Actions gate that checks retrieval recall@k on every push. Chaos/live-pipeline checks are deliberately **not** in CI (no COALAI stack on the runner) — see `DECISIONS.md` #16.
+
+## What's not built (scoped out, not forgotten)
+
+- No embeddings/reranker — BM25 only; corpus is small enough that this hasn't been a bottleneck yet (`DECISIONS.md` #10).
+- No network-fault proxy or process-killer-on-Groq/OpenRouter — only container-stop and budget-drain faults exist.
+- No Prometheus/Grafana wiring — results are JSON files (`eval/results/*.json`), not a metrics store.
+- No SQLite trace store.
+
+## Findings (the actual evidence — full detail in `docs/findings.md`)
+
+| # | What | Result |
+|---|---|---|
+| F1 | Groundedness failure, intermittent | Same question, same retrieval: correct answer on one run, hallucinated negative on another. Heuristic verifier can't catch it (it isn't a format problem). |
+| F4 | Ollama container killed mid-pipeline | Fails cleanly in **13.97s** (no silent hang), recovers in **23.54s**. No corruption at any point. |
+| F5 | Budget exhausted mid-pipeline | Fails in **0.16s**, no retry — COALAI distinguishes "definitely rejected" from "maybe transient" and doesn't waste time retrying a dead budget. |
+| F6 | Real USPSTF aspirin question, real age-bracket rule | Model cited the right source but applied the 60+ "don't start" rule to a 55-year-old. Heuristic verifier marked it **VERIFIED** — citation was valid, so it had no way to know the content was wrong. |
+| F7 | Added a semantic (LLM-judge) verifier to catch F6-class errors, re-ran the full eval | `verified_rate` dropped from **1.00 → 0.45**, `retry_rate` rose from **0.18 → 0.73**, avg latency rose from **24.4s → 42.3s**. Hand-checked every rejection: the judge caught the real F6 error, but also produced real false positives (rejecting correct answers) — because the judge call uses the same small local model as the synthesizer. The 1.00 "verified" rate before this included the confidently-wrong F6 answer; trading it for more false rejections is a real improvement for a safety-critical system (visible failure beats silent failure) but not a clean win, and judge-model quality is now the open bottleneck. |
+
+The throughline: a format/citation-only Verifier will tell you a RAG pipeline is "working" right up until it confidently tells a 55-year-old the wrong thing about aspirin, and the harness that's supposed to measure reliability has to be honest about its own new failure mode too, not just the old one.
 
 ## Tech stack
 
-- Agent pipeline: Python, custom agent classes (no LangChain), `rank_bm25` + `sentence-transformers` embeddings in Chroma, cross-encoder reranker.
-- Gateway: COALAI (FastAPI), unmodified, called via its OpenAI-compatible API.
-- Harness: Python, YAML scenario configs, `psutil`/`subprocess` for process faults, a small mitm layer for network faults.
-- Observability: Prometheus + Grafana (COALAI's existing stack).
-- Eval/CI: pytest scenario runner, GitHub Actions regression gate.
-- Storage: SQLite for traces and scenario results.
+Python, `httpx`, `rank_bm25`, `pytest`, `pyyaml`. COALAI (FastAPI/Postgres/Redis/Ollama) as the unmodified system under test, called only through its OpenAI-compatible API. Docker CLI (via `subprocess`) and direct `psql` for fault injection — no admin API exists for either, so this project reads COALAI's own source first to confirm exact semantics before writing anything (`DECISIONS.md` #13, #14).
 
-## Eval plan
+## Repo
 
-- ~100-question clinical QA set (including a subset with intentionally conflicting/superseded source pairs) for baseline retrieval recall@k and groundedness.
-- Chaos scenario suite: at minimum, one scenario per fault injector, run against the full pipeline, each producing a recovery-time and correctness-under-fault number.
-- Every fixed failure gets a before/after entry in `docs/findings.md`: what broke, how it was found, the fix, the number that improved.
-
-## Milestones
-
-1. Baseline: single-pass hybrid-search RAG through COALAI, no agents, no chaos. Gives a starting recall@k/groundedness number.
-2. Split into the 5-agent pipeline (planner/retriever/conflict-check/synthesizer/verifier).
-3. Guardrails: injection defense, PII redaction, groundedness blocking.
-4. Harness v1: scenario config format, fault dispatcher, one injector (process killer) working end-to-end against the live pipeline.
-5. Remaining injectors (network fault proxy, budget drainer) + metrics wired into Grafana.
-6. 100-question eval set, chaos scenario suite, CI regression gate.
-7. Polish: demo video (a real conflict/fault caught and fixed on camera), numbers table, this README finalized.
-
-## Target resume line
-
-"Built Tripwire, a chaos-testing harness for multi-agent LLM pipelines — injects provider failures, timeouts, and budget exhaustion mid-request against a real 5-agent RAG system; found and fixed 3 failure modes where a single agent's failure silently corrupted the final answer; reduced mean time to recovery from Xs to Ys and achieved 0% silent-failure rate across N chaos scenarios post-fix."
+Private: `github.com/ARYANRAJ1121/Tripwire`. Decision log in `DECISIONS.md`, open questions in `OPEN_QUESTIONS.md`, full evidence log in `docs/findings.md`.
