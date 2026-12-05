@@ -16,6 +16,7 @@ class Document:
     text: str
     supersedes: str | None = None
     superseded_by: str | None = None
+    source_url: str | None = None  # set for real-world sourced docs; None means synthetic test data
 
 
 def _parse_frontmatter(raw: str) -> tuple[dict, str]:
@@ -38,6 +39,7 @@ def load_corpus(directory: Path) -> list[Document]:
                 text=body,
                 supersedes=meta.get("supersedes"),
                 superseded_by=meta.get("superseded_by"),
+                source_url=meta.get("source_url"),
             )
         )
     return docs

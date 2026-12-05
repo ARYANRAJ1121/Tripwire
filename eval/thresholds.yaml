@@ -1,0 +1,16 @@
+# Regression thresholds enforced by eval/check_regression.py and CI.
+#
+# Split deliberately into what CI can actually check (no live COALAI needed)
+# and what can only run against the real running stack. Pretending the
+# second group runs in GitHub Actions on every push would be dishonest --
+# it needs Postgres/Redis/Ollama up, which free CI runners don't have ready
+# without a slow, heavy setup step. Logged as an open item, not faked.
+
+ci_checked:
+  recall_at_k_min: 0.85 # retrieval only, no network call
+
+manual_only:
+  # Run via `python run_chaos_scenario.py <scenario>.yaml` against a live
+  # COALAI stack; not wired into CI. See docs/findings.md for why.
+  verified_rate_min: 0.90
+  conflict_detection_accuracy_min: 0.90

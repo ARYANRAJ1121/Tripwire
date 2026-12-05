@@ -67,6 +67,16 @@ Each entry: what broke, how it was found, status, fix (once applied).
 
 **Status:** both fault types produce clean fail/recover behavior with no silent corruption. Measurement-methodology gap (polling overhead vs. real recovery time) logged as the next thing to fix, before Stage 6's eval set treats these numbers as ground truth.
 
+## F6 — real clinical question, confidently wrong answer, passed heuristic verification (Stage 6, q10)
+
+**Found:** `eval/run_pipeline_eval.py`, q10, on the real USPSTF-sourced aspirin corpus (not synthetic). Question: "Should a 55-year-old with a 12% 10-year cardiovascular risk start daily low-dose aspirin, per the current USPSTF recommendation?" The correctly retrieved and correctly cited source (`aspirin-2022`) says, verbatim: for ages 40-59 the decision is **individualized** (grade C, small net benefit); the recommendation **against** starting aspirin (grade D) applies only to ages **60 and older**. A 55-year-old falls in the 40-59 bracket.
+
+The model's answer: *"The current guidance from the USPSTF recommends against initiating low-dose aspirin [aspirin-2022] for primary prevention of cardiovascular disease in adults aged 50 to 59... based on that, a 55-year-old... should not start daily low-dose aspirin."* It conflated the 40-59 bracket with the 60+ bracket, cited the source correctly, and gave a specific, confident, wrong clinical answer. The heuristic Verifier marked it **VERIFIED** — citation was valid, answer wasn't a bare marker, conflict was correctly surfaced. None of its checks look at whether the cited text actually supports the specific claim being made.
+
+**Why it matters:** this is the sharpest, most concrete evidence in the whole project for why a format/citation-only Verifier is not enough in a high-stakes domain. It's a real guideline, a real age-bracket distinction, and a wrong answer that would look completely trustworthy to a user who didn't check the source themselves.
+
+**Status:** open, highest-priority candidate for a model-based (semantic) groundedness check — the heuristic Verifier structurally cannot catch this class of error; it would need to re-read the specific numeric/categorical claim against the source text, not just confirm a citation exists.
+
 ## Infra note — cost field was nested, not top-level
 
 `GatewayClient` initially read `cost_usd` from the response root; COALAI actually returns it under `coalai.estimated_cost_usd` (confirmed against `COALAI/src/coalai/gateway/schemas.py`). Fixed in `src/tripwire/gateway_client.py`.

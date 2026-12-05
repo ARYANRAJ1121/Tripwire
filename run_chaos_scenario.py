@@ -12,6 +12,9 @@ import os
 import sys
 from pathlib import Path
 
+if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+    sys.stdout.reconfigure(encoding="utf-8")  # Windows console defaults to cp1252; model output isn't ASCII-only
+
 import yaml
 
 ROOT = Path(__file__).resolve().parent

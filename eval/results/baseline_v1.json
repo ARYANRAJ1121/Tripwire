@@ -1,8 +1,8 @@
 {
   "k": 3,
-  "n_questions": 8,
+  "n_questions": 11,
   "recall_at_k": 1.0,
-  "live": true,
+  "live": false,
   "rows": [
     {
       "id": "q1",
@@ -11,14 +11,11 @@
         "htn-2018"
       ],
       "retrieved": [
-        "anticoag-2022",
         "htn-2018",
-        "htn-2023"
+        "htn-2023",
+        "lipid-2022"
       ],
-      "hit": true,
-      "answer": "[htn-2018] [states] For adult patients with stage 2 hypertension (systolic >= 160 mmHg or diastolic >= 100 mmHg) who also have type 2 diabetes, first-line therapy is a thiazide diuretic.",
-      "latency_s": 9.31,
-      "cost_usd": 0.0
+      "hit": true
     },
     {
       "id": "q2",
@@ -27,14 +24,11 @@
         "htn-2023"
       ],
       "retrieved": [
-        "anticoag-2022",
+        "aspirin-2016",
         "htn-2018",
         "htn-2023"
       ],
-      "hit": true,
-      "answer": "According to the current guideline ([htn-2023]), first-line therapy for adult patients with stage 2 hypertension (systolic >= 160 mmHg or diastolic >= 100 mmHg) who also have type 2 diabetes is an ACE inhibitor or ARB.",
-      "latency_s": 6.86,
-      "cost_usd": 0.0
+      "hit": true
     },
     {
       "id": "q3",
@@ -44,14 +38,11 @@
         "htn-2023"
       ],
       "retrieved": [
-        "anticoag-2019",
         "htn-2018",
-        "htn-2023"
+        "htn-2023",
+        "lipid-2022"
       ],
-      "hit": true,
-      "answer": "According to [htn-2018], the first-line therapy for adult patients with stage 2 hypertension who also have type 2 diabetes is a thiazide diuretic.\n\nAccording to [htn-2023], the first-line therapy for adult patients with stage 2 hypertension who also have type 2 diabetes is now an ACE inhibitor or ARB.",
-      "latency_s": 8.61,
-      "cost_usd": 0.0
+      "hit": true
     },
     {
       "id": "q4",
@@ -64,10 +55,7 @@
         "anticoag-2022",
         "asthma-2021"
       ],
-      "hit": true,
-      "answer": "According to the [anticoag-2019] guideline, anticoagulation should continue for 3 months, followed by reassessment of bleeding risk before considering extended therapy.",
-      "latency_s": 4.67,
-      "cost_usd": 0.0
+      "hit": true
     },
     {
       "id": "q5",
@@ -80,10 +68,7 @@
         "anticoag-2022",
         "asthma-2021"
       ],
-      "hit": true,
-      "answer": "[anticoag-2022] recommends indefinite extended therapy for adult patients with a first unprovoked venous thromboembolism (VTE) and low bleeding risk, whereas [anticoag-2019] recommends a 3-month course of anticoagulation, followed by reassessment of bleeding risk.\n\nThere is no explicit recommendation for a specific duration of anticoagulation in the [anticoag-2021] guideline.",
-      "latency_s": 10.56,
-      "cost_usd": 0.0
+      "hit": true
     },
     {
       "id": "q6",
@@ -95,12 +80,9 @@
       "retrieved": [
         "anticoag-2019",
         "anticoag-2022",
-        "asthma-2021"
+        "aspirin-2016"
       ],
-      "hit": true,
-      "answer": "According to [anticoag-2022], for adult patients with a first unprovoked venous thromboembolism (VTE) and low bleeding risk, the recommended anticoagulation duration is now indefinite extended therapy rather than a fixed 3-month course.",
-      "latency_s": 6.5,
-      "cost_usd": 0.0
+      "hit": true
     },
     {
       "id": "q7",
@@ -109,14 +91,11 @@
         "asthma-2021"
       ],
       "retrieved": [
-        "anticoag-2022",
         "asthma-2021",
+        "htn-2018",
         "htn-2023"
       ],
-      "hit": true,
-      "answer": "According to [asthma-2021], for adult patients with persistent asthma not controlled on a low-dose inhaled corticosteroid alone, the recommended step-up therapy is a low-dose inhaled corticosteroid combined with a long-acting beta agonist (ICS-LABA).",
-      "latency_s": 7.28,
-      "cost_usd": 0.0
+      "hit": true
     },
     {
       "id": "q8",
@@ -125,16 +104,51 @@
         "lipid-2022"
       ],
       "retrieved": [
-        "asthma-2021",
-        "htn-2023",
+        "anticoag-2019",
+        "anticoag-2022",
         "lipid-2022"
       ],
-      "hit": true,
-      "answer": "For a patient with LDL 140 and high cardiovascular risk, the recommended statin intensity is \"high-intensity\", as per the guideline for primary prevention [lipid-2022].",
-      "latency_s": 4.97,
-      "cost_usd": 0.0
+      "hit": true
+    },
+    {
+      "id": "q9",
+      "query": "Should a 55-year-old with a 12% 10-year cardiovascular risk start daily low-dose aspirin, per the 2016 USPSTF recommendation?",
+      "expected": [
+        "aspirin-2016"
+      ],
+      "retrieved": [
+        "aspirin-2016",
+        "aspirin-2022",
+        "lipid-2022"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q10",
+      "query": "Should a 55-year-old with a 12% 10-year cardiovascular risk start daily low-dose aspirin, per the current USPSTF recommendation?",
+      "expected": [
+        "aspirin-2022"
+      ],
+      "retrieved": [
+        "aspirin-2016",
+        "aspirin-2022",
+        "lipid-2022"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q11",
+      "query": "Does USPSTF guidance on starting aspirin for a 55-year-old at 12% 10-year CVD risk differ between the 2016 and current recommendations?",
+      "expected": [
+        "aspirin-2016",
+        "aspirin-2022"
+      ],
+      "retrieved": [
+        "aspirin-2016",
+        "aspirin-2022",
+        "lipid-2022"
+      ],
+      "hit": true
     }
-  ],
-  "avg_latency_s": 7.35,
-  "avg_cost_usd": 0.0
+  ]
 }

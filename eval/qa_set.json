@@ -41,5 +41,23 @@
     "query": "What statin intensity is recommended for a patient with LDL 140 and high cardiovascular risk?",
     "expected_doc_ids": ["lipid-2022"],
     "notes": "paraphrase stress test: query avoids the document's exact wording to probe BM25's lexical-match limits"
+  },
+  {
+    "id": "q9",
+    "query": "Should a 55-year-old with a 12% 10-year cardiovascular risk start daily low-dose aspirin, per the 2016 USPSTF recommendation?",
+    "expected_doc_ids": ["aspirin-2016"],
+    "notes": "real-world sourced (USPSTF); see aspirin-2016.md source_url"
+  },
+  {
+    "id": "q10",
+    "query": "Should a 55-year-old with a 12% 10-year cardiovascular risk start daily low-dose aspirin, per the current USPSTF recommendation?",
+    "expected_doc_ids": ["aspirin-2022"],
+    "notes": "real-world sourced (USPSTF); see aspirin-2022.md source_url"
+  },
+  {
+    "id": "q11",
+    "query": "Does USPSTF guidance on starting aspirin for a 55-year-old at 12% 10-year CVD risk differ between the 2016 and current recommendations?",
+    "expected_doc_ids": ["aspirin-2016", "aspirin-2022"],
+    "notes": "conflict pair, real-world sourced: 2016 recommended starting aspirin for this exact risk profile; 2022 downgraded it to an individualized decision with only a small net benefit"
   }
 ]
