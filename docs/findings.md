@@ -40,6 +40,20 @@ Each entry: what broke, how it was found, status, fix (once applied).
 
 **Status:** open, confirmed twice now. Candidate for Stage 3.
 
+## F4 — first real chaos result: Ollama outage, measured MTTR (Stage 4)
+
+**Scenario:** `run_chaos_scenario.py scenarios/ollama_outage.yaml` — stop the `coalai_ollama` container mid-pipeline, observe the failure, restart it, measure time until a real query succeeds again. Full result in `eval/results/chaos_ollama_outage_v1.json`.
+
+**Result:**
+- Pre-fault: pipeline worked normally.
+- During fault: failed cleanly (`HTTPStatusError`, not a hang) after **13.97s**. This tenant's key only allows `llama3.2:3b` (no second provider configured), so COALAI had no fallback target — the 14s is most likely its own retry/backoff before giving up, not an instant failure.
+- Recovery: **23.54s** from container restart until a real end-to-end query succeeded again (container-level "healthy" alone is not the same as "the app can actually serve a request" — this measures the latter).
+- No silent corruption: the system either worked correctly or failed with a clear error at every point measured. Nothing was wrong-but-confident.
+
+**Why it matters:** this is the first number in the whole project that actually answers the question the project exists to answer — "does this survive a real failure." It does, for this specific fault type and this specific tenant config. Open question this raises: how much of the 13.97s and 23.54s is COALAI's own retry logic vs. this project's client timeout/polling settings — worth a second run with COALAI's reliability logs checked directly, not just the client-side number, before trusting this as "the" MTTR number.
+
+**Status:** one data point. Next: a scenario with a second provider configured (so fallback has somewhere to go), and a network-fault/budget-drain injector, to see if MTTR is better or worse for different fault types.
+
 ## Infra note — cost field was nested, not top-level
 
 `GatewayClient` initially read `cost_usd` from the response root; COALAI actually returns it under `coalai.estimated_cost_usd` (confirmed against `COALAI/src/coalai/gateway/schemas.py`). Fixed in `src/tripwire/gateway_client.py`.

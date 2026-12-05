@@ -1,0 +1,7 @@
+name: ollama-outage
+description: >
+  Stops the coalai_ollama container while a pipeline query is in flight,
+  then restarts it and measures how long until a real query succeeds again.
+target_container: coalai_ollama
+query: "What is first-line therapy for stage 2 hypertension in a diabetic patient per the 2018 guideline?"
+recovery_timeout_s: 60

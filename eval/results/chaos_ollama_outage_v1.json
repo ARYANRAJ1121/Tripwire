@@ -1,0 +1,10 @@
+{
+  "scenario_name": "ollama-outage",
+  "target_container": "coalai_ollama",
+  "pre_fault_ok": true,
+  "during_fault_failed": true,
+  "during_fault_error_type": "HTTPStatusError",
+  "during_fault_time_to_fail_s": 13.97,
+  "recovery_time_s": 23.54,
+  "post_recovery_ok": true
+}

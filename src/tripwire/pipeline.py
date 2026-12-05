@@ -3,7 +3,10 @@ synthesizer -> verifier), with one bounded retry if verification fails.
 """
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
+
+import httpx
 
 from tripwire.agents import planner, retriever as retriever_agent
 from tripwire.agents.conflict_check import ConflictResult, check_conflicts
@@ -17,7 +20,7 @@ MAX_RETRIES = 1
 
 @dataclass(frozen=True)
 class PipelineResult:
-    answer: str
+    answer: str | None
     verified: bool
     verify_reasons: list[str]
     retrieved: list[RetrievedChunk]
@@ -26,6 +29,9 @@ class PipelineResult:
     retry_history: list[list[str]]  # verify_reasons from each failed attempt, in order
     latency_s: float
     cost_usd: float | None
+    failed: bool = False
+    error_type: str | None = None
+    error_message: str | None = None
 
 
 def run(query: str, retriever: BM25Retriever, client: GatewayClient, model: str, k: int = 3) -> PipelineResult:
@@ -41,8 +47,25 @@ def run(query: str, retriever: BM25Retriever, client: GatewayClient, model: str,
     chat_result = None
     retry_history: list[list[str]] = []
 
+    call_start = time.perf_counter()
     for attempt in range(MAX_RETRIES + 1):
-        chat_result = synthesize(query, chunks, conflicts, client, model, retry_feedback=retry_feedback)
+        try:
+            chat_result = synthesize(query, chunks, conflicts, client, model, retry_feedback=retry_feedback)
+        except (httpx.TransportError, httpx.HTTPStatusError) as exc:
+            return PipelineResult(
+                answer=None,
+                verified=False,
+                verify_reasons=["gateway call failed"],
+                retrieved=chunks,
+                conflicts=conflicts,
+                retries=attempt,
+                retry_history=retry_history,
+                latency_s=time.perf_counter() - call_start,
+                cost_usd=total_cost if cost_seen else None,
+                failed=True,
+                error_type=type(exc).__name__,
+                error_message=str(exc),
+            )
         total_latency += chat_result.latency_s
         if chat_result.cost_usd is not None:
             total_cost += chat_result.cost_usd

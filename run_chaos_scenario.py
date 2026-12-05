@@ -1,0 +1,69 @@
+"""CLI entrypoint for a chaos scenario.
+
+Run: python run_chaos_scenario.py scenarios/ollama_outage.yaml
+
+Requires COALAI's docker stack to be running (this script stops/starts one
+of its containers on purpose).
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "src"))
+
+from tripwire.chaos.scenario_runner import result_to_dict, run_ollama_outage_scenario  # noqa: E402
+from tripwire.corpus import load_corpus  # noqa: E402
+from tripwire.gateway_client import GatewayClient  # noqa: E402
+from tripwire.retrieval import BM25Retriever  # noqa: E402
+
+
+def _load_dotenv(path: Path) -> None:
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip())
+
+
+def main() -> None:
+    if len(sys.argv) != 2:
+        print("usage: python run_chaos_scenario.py <scenario.yaml>")
+        sys.exit(1)
+
+    _load_dotenv(ROOT / ".env")
+    scenario = yaml.safe_load(Path(sys.argv[1]).read_text(encoding="utf-8"))
+
+    documents = load_corpus(ROOT / "data" / "guidelines")
+    retriever = BM25Retriever(documents)
+    model = os.environ.get("TRIPWIRE_GATEWAY_MODEL", "llama3.2:3b")
+    client = GatewayClient()
+
+    print(f"Running scenario: {scenario['name']}")
+    result = run_ollama_outage_scenario(
+        query=scenario["query"],
+        retriever=retriever,
+        client=client,
+        model=model,
+        target_container=scenario["target_container"],
+        recovery_timeout_s=scenario.get("recovery_timeout_s", 60),
+    )
+    client.close()
+
+    out_path = ROOT / "eval" / "results" / "chaos_ollama_outage_v1.json"
+    out_path.write_text(json.dumps(result_to_dict(result), indent=2), encoding="utf-8")
+
+    print(json.dumps(result_to_dict(result), indent=2))
+    print(f"\nWrote {out_path.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()
