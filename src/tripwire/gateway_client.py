@@ -39,12 +39,13 @@ class GatewayClient:
         latency_s = time.perf_counter() - start
         body = resp.json()
         usage = body.get("usage") or {}
+        coalai_meta = body.get("coalai") or {}
         return ChatResult(
             text=body["choices"][0]["message"]["content"],
             latency_s=latency_s,
             prompt_tokens=usage.get("prompt_tokens"),
             completion_tokens=usage.get("completion_tokens"),
-            cost_usd=body.get("cost_usd"),
+            cost_usd=coalai_meta.get("estimated_cost_usd"),
         )
 
     def close(self) -> None:
