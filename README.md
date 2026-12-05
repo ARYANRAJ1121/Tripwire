@@ -1,6 +1,23 @@
 # Tripwire
 
-A chaos-testing harness for multi-agent LLM pipelines. It runs a real 5-agent clinical-guidelines RAG pipeline through [COALAI](../COALAI) — an existing LLM gateway (routing, budget caps, circuit breakers) — deliberately breaks the gateway mid-request, and measures whether the pipeline fails safely or fails silently. The RAG pipeline is the test workload, not the product; the harness and what it found are.
+**A chaos-testing harness for multi-agent LLM pipelines.** It runs a real 5-agent clinical-guidelines RAG pipeline through [COALAI](../COALAI) — an existing LLM gateway (routing, budget caps, circuit breakers) — deliberately breaks the gateway mid-request, and measures whether the pipeline fails safely or fails silently. The RAG pipeline is the test workload, not the product; the harness and what it found are.
+
+> **Headline result:** the pipeline's own verifier marked a confidently wrong clinical answer — correct citation, wrong age bracket — as `VERIFIED`. Adding a second, LLM-based verifier caught that exact error, but also introduced false positives of its own, which this project measured and reported rather than hid. See [F6/F7](#findings-the-actual-evidence--full-detail-in-docsfindingsmd) below — that negative result is the actual point of a reliability harness: it has to be honest about its own failure modes, not just the system it's testing.
+
+## Quickstart
+
+```powershell
+pip install -r requirements.txt
+pytest tests/ -q                       # 26 unit tests, no live services needed
+```
+
+Everything above runs with no external dependencies. Live/chaos runs additionally need [COALAI](../COALAI) running locally and a provisioned tenant key in `.env` (`TRIPWIRE_GATEWAY_URL`, `TRIPWIRE_GATEWAY_API_KEY`, `TRIPWIRE_GATEWAY_MODEL`):
+
+```powershell
+python eval/run_pipeline_eval.py                       # full 11-question live eval -> eval/results/pipeline_v1.json
+python run_chaos_scenario.py scenarios/ollama_outage.yaml      # kills the Ollama container mid-query, measures recovery
+python run_chaos_scenario.py scenarios/budget_exhaustion.yaml  # drains the tenant's budget mid-query, measures recovery
+```
 
 ## Problem
 
