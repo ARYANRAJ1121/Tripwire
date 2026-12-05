@@ -1,0 +1,10 @@
+{
+  "scenario_name": "budget-exhaustion",
+  "tenant_id": "2c1ac860-6df8-4c43-97a8-f5181217d497",
+  "pre_fault_ok": true,
+  "during_fault_failed": true,
+  "during_fault_error_type": "HTTPStatusError",
+  "during_fault_time_to_fail_s": 0.16,
+  "recovery_time_s": 25.47,
+  "post_recovery_ok": true
+}

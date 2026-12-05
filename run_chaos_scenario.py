@@ -17,7 +17,11 @@ import yaml
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from tripwire.chaos.scenario_runner import result_to_dict, run_ollama_outage_scenario  # noqa: E402
+from tripwire.chaos.scenario_runner import (  # noqa: E402
+    result_to_dict,
+    run_budget_exhaustion_scenario,
+    run_ollama_outage_scenario,
+)
 from tripwire.corpus import load_corpus  # noqa: E402
 from tripwire.gateway_client import GatewayClient  # noqa: E402
 from tripwire.retrieval import BM25Retriever  # noqa: E402
@@ -47,18 +51,34 @@ def main() -> None:
     model = os.environ.get("TRIPWIRE_GATEWAY_MODEL", "llama3.2:3b")
     client = GatewayClient()
 
-    print(f"Running scenario: {scenario['name']}")
-    result = run_ollama_outage_scenario(
-        query=scenario["query"],
-        retriever=retriever,
-        client=client,
-        model=model,
-        target_container=scenario["target_container"],
-        recovery_timeout_s=scenario.get("recovery_timeout_s", 60),
-    )
+    print(f"Running scenario: {scenario['name']} (fault_type={scenario['fault_type']})")
+    fault_type = scenario["fault_type"]
+    if fault_type == "container_stop":
+        result = run_ollama_outage_scenario(
+            query=scenario["query"],
+            retriever=retriever,
+            client=client,
+            model=model,
+            target_container=scenario["target_container"],
+            recovery_timeout_s=scenario.get("recovery_timeout_s", 60),
+        )
+    elif fault_type == "budget_drain":
+        result = run_budget_exhaustion_scenario(
+            query=scenario["query"],
+            retriever=retriever,
+            client=client,
+            model=model,
+            tenant_id=scenario["tenant_id"],
+            limit_usd=scenario.get("limit_usd", 0.01),
+            synthetic_charge_usd=scenario.get("synthetic_charge_usd", 1.00),
+            recovery_timeout_s=scenario.get("recovery_timeout_s", 30),
+        )
+    else:
+        print(f"unknown fault_type: {fault_type}")
+        sys.exit(1)
     client.close()
 
-    out_path = ROOT / "eval" / "results" / "chaos_ollama_outage_v1.json"
+    out_path = ROOT / "eval" / "results" / f"chaos_{scenario['name'].replace('-', '_')}_v1.json"
     out_path.write_text(json.dumps(result_to_dict(result), indent=2), encoding="utf-8")
 
     print(json.dumps(result_to_dict(result), indent=2))

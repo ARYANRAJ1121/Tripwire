@@ -1,0 +1,11 @@
+name: budget-exhaustion
+fault_type: budget_drain
+description: >
+  Inserts a synthetic ledger charge that pushes the tripwire tenant's
+  current-month spend past its budget mid-pipeline, then removes it and
+  measures how long until a real query succeeds again.
+tenant_id: "2c1ac860-6df8-4c43-97a8-f5181217d497"
+limit_usd: 0.01
+synthetic_charge_usd: 1.00
+query: "What is first-line therapy for stage 2 hypertension in a diabetic patient per the 2018 guideline?"
+recovery_timeout_s: 30

@@ -54,6 +54,19 @@ Each entry: what broke, how it was found, status, fix (once applied).
 
 **Status:** one data point. Next: a scenario with a second provider configured (so fallback has somewhere to go), and a network-fault/budget-drain injector, to see if MTTR is better or worse for different fault types.
 
+## F5 — budget exhaustion fails near-instantly, unlike a provider outage (Stage 5)
+
+**Scenario:** `run_chaos_scenario.py scenarios/budget_exhaustion.yaml` — insert a synthetic ledger charge that pushes the `tripwire` tenant's spend past a deliberately small budget, mid-pipeline, then remove it. Full result in `eval/results/chaos_budget_exhaustion_v1.json`. Cleanup verified directly against Postgres afterward: zero residual rows.
+
+**Result:**
+- Pre-fault: normal.
+- During fault: failed in **0.16s** (`HTTPStatusError`, budget-exceeded check) — compare to the Ollama-outage scenario's **13.97s** to fail. This is a real, meaningful difference, not noise: COALAI checks budget at request ingress, before calling any model, and rejects immediately with no retry, since there's nothing transient about "budget is gone." A dead provider gets retried a few times first because it *might* recover. That's the correct design choice, and this is the first evidence confirming COALAI actually behaves that way rather than just being documented to.
+- Recovery: **25.47s** until a real query succeeded again — close to the Ollama scenario's 23.54s. Two different fault types converging on a similar recovery number is suspicious in a good-finding way: it suggests this project's own polling loop (`poll_interval_s` + per-call pipeline latency) is the dominant factor in the measured number, not the fault-specific recovery behavior. Before quoting either MTTR number as a resume-line fact, this needs isolating: measure the poll loop's own overhead on a known-fast recovery, so the fault-specific component can be reported separately.
+
+**Why it matters:** this is exactly the kind of thing a reliability harness is supposed to surface — not just "did it recover" but "is my own measurement trustworthy." A harness that doesn't question its own numbers isn't a serious one.
+
+**Status:** both fault types produce clean fail/recover behavior with no silent corruption. Measurement-methodology gap (polling overhead vs. real recovery time) logged as the next thing to fix, before Stage 6's eval set treats these numbers as ground truth.
+
 ## Infra note — cost field was nested, not top-level
 
 `GatewayClient` initially read `cost_usd` from the response root; COALAI actually returns it under `coalai.estimated_cost_usd` (confirmed against `COALAI/src/coalai/gateway/schemas.py`). Fixed in `src/tripwire/gateway_client.py`.

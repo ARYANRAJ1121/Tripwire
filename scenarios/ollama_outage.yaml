@@ -1,4 +1,5 @@
 name: ollama-outage
+fault_type: container_stop
 description: >
   Stops the coalai_ollama container while a pipeline query is in flight,
   then restarts it and measures how long until a real query succeeds again.
