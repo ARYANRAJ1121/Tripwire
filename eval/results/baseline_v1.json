@@ -1,0 +1,113 @@
+{
+  "k": 3,
+  "n_questions": 8,
+  "recall_at_k": 1.0,
+  "rows": [
+    {
+      "id": "q1",
+      "query": "What is first-line therapy for stage 2 hypertension in a diabetic patient per the 2018 guideline?",
+      "expected": [
+        "htn-2018"
+      ],
+      "retrieved": [
+        "anticoag-2022",
+        "htn-2018",
+        "htn-2023"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q2",
+      "query": "What is first-line therapy for stage 2 hypertension in a diabetic patient per the current guideline?",
+      "expected": [
+        "htn-2023"
+      ],
+      "retrieved": [
+        "anticoag-2022",
+        "htn-2018",
+        "htn-2023"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q3",
+      "query": "Is thiazide diuretic or ACE inhibitor first-line for stage 2 hypertension with type 2 diabetes?",
+      "expected": [
+        "htn-2018",
+        "htn-2023"
+      ],
+      "retrieved": [
+        "anticoag-2019",
+        "htn-2018",
+        "htn-2023"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q4",
+      "query": "How long should anticoagulation continue after a first unprovoked VTE, per the 2019 guideline?",
+      "expected": [
+        "anticoag-2019"
+      ],
+      "retrieved": [
+        "anticoag-2019",
+        "anticoag-2022",
+        "asthma-2021"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q5",
+      "query": "How long should anticoagulation continue after a first unprovoked VTE, per the most recent guideline?",
+      "expected": [
+        "anticoag-2022"
+      ],
+      "retrieved": [
+        "anticoag-2019",
+        "anticoag-2022",
+        "asthma-2021"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q6",
+      "query": "Should a patient with low bleeding risk get a fixed 3 months of anticoagulation or indefinite therapy after unprovoked VTE?",
+      "expected": [
+        "anticoag-2019",
+        "anticoag-2022"
+      ],
+      "retrieved": [
+        "anticoag-2019",
+        "anticoag-2022",
+        "asthma-2021"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q7",
+      "query": "What should be added for an asthma patient not controlled on low-dose inhaled corticosteroid alone?",
+      "expected": [
+        "asthma-2021"
+      ],
+      "retrieved": [
+        "anticoag-2022",
+        "asthma-2021",
+        "htn-2023"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q8",
+      "query": "What statin intensity is recommended for a patient with LDL 140 and high cardiovascular risk?",
+      "expected": [
+        "lipid-2022"
+      ],
+      "retrieved": [
+        "asthma-2021",
+        "htn-2023",
+        "lipid-2022"
+      ],
+      "hit": true
+    }
+  ]
+}
