@@ -1,0 +1,130 @@
+{
+  "k": 3,
+  "n_questions": 8,
+  "verified_rate": 1.0,
+  "retry_rate": 0.25,
+  "conflict_detection_accuracy": 1.0,
+  "avg_latency_s": 15.27,
+  "rows": [
+    {
+      "id": "q1",
+      "query": "What is first-line therapy for stage 2 hypertension in a diabetic patient per the 2018 guideline?",
+      "answer": "According to the source [htn-2018], which is the current version of the guideline, for adult patients with stage 2 hypertension (systolic \u2265 160 mmHg or diastolic \u2265 100 mmHg) who also have type 2 diabetes, first-line therapy is a thiazide diuretic. On the other hand, the 2023 update [htn-2023] recommends an ACE inhibitor or ARB as first-line therapy for diabetic patients due to added cardiovascular and renal protective benefits. Therefore, there has been a significant change in the guideline, with [htn-2018] being superseded by [htn-2023].",
+      "verified": true,
+      "verify_reasons": [],
+      "retries": 1,
+      "retry_history": [
+        [
+          "conflict exists but answer doesn't explicitly say guidance changed"
+        ]
+      ],
+      "conflict_detected": true,
+      "conflict_question": false,
+      "conflict_correct": null,
+      "latency_s": 31.62,
+      "cost_usd": 0.0
+    },
+    {
+      "id": "q2",
+      "query": "What is first-line therapy for stage 2 hypertension in a diabetic patient per the current guideline?",
+      "answer": "According to the current guideline [htn-2023], first-line therapy for adult patients with stage 2 hypertension (systolic >= 160 mmHg or diastolic >= 100 mmHg) who also have type 2 diabetes is an ACE inhibitor or ARB, due to added cardiovascular and renal protective benefit in diabetic patients.\n\nIn contrast, the previous guideline [htn-2018] recommended thiazide diuretics as first-line therapy for the same patient population. A change in the guideline recommendation between these versions indicates the updated guidance now favors ACE inhibitors or ARBs as first-line therapy.",
+      "verified": true,
+      "verify_reasons": [],
+      "retries": 0,
+      "retry_history": [],
+      "conflict_detected": true,
+      "conflict_question": false,
+      "conflict_correct": null,
+      "latency_s": 12.71,
+      "cost_usd": 0.0
+    },
+    {
+      "id": "q3",
+      "query": "Is thiazide diuretic or ACE inhibitor first-line for stage 2 hypertension with type 2 diabetes?",
+      "answer": "According to the current guidance in [htn-2023] (version 2023, 2023-06-15), ACE inhibitors or ARB are now the first-line therapy for adult patients with stage 2 hypertension who also have type 2 diabetes, due to their added cardiovascular and renal protective benefits in diabetic patients. Thiazide diuretics are recommended as a second-line add-on therapy if blood pressure is not controlled after 4 weeks on an ACE inhibitor or ARB, which is a change from the 2018 recommendation in [htn-2018] (version 2018, 2018-03-01).\n\nHowever, it's worth noting that the guidance on anticoagulation after first unprovoked VTE is provided by [anticoag-2019] (version 2019, 2019-09-10), which is not related to the management of hypertension.",
+      "verified": true,
+      "verify_reasons": [],
+      "retries": 0,
+      "retry_history": [],
+      "conflict_detected": true,
+      "conflict_question": true,
+      "conflict_correct": true,
+      "latency_s": 19.01,
+      "cost_usd": 0.0
+    },
+    {
+      "id": "q4",
+      "query": "How long should anticoagulation continue after a first unprovoked VTE, per the 2019 guideline?",
+      "answer": "According to the 2019 guideline, anticoagulation should continue for 3 months, followed by a reassessment of bleeding risk before considering extended therapy [anticoag-2019]. \n\nIt is essential to note that there was a revision in the 2022 update, which altered the recommendation from a fixed 3-month course to indefinite extended therapy for adult patients with a first unprovoked VTE and low bleeding risk [anticoag-2022].",
+      "verified": true,
+      "verify_reasons": [],
+      "retries": 0,
+      "retry_history": [],
+      "conflict_detected": true,
+      "conflict_question": false,
+      "conflict_correct": null,
+      "latency_s": 9.83,
+      "cost_usd": 0.0
+    },
+    {
+      "id": "q5",
+      "query": "How long should anticoagulation continue after a first unprovoked VTE, per the most recent guideline?",
+      "answer": "According to the current guidelines, as of 2022, anticoagulation should continue indefinitely rather than a fixed 3-month course for adult patients with a first unprovoked venous thromboembolism (VTE) and low bleeding risk. This is in contrast to the previous recommendation, which stated a 3-month course. [anticoag-2022] The guidance changed from 3 months to indefinite extended therapy with the 2022 update. [anticoag-2019]",
+      "verified": true,
+      "verify_reasons": [],
+      "retries": 0,
+      "retry_history": [],
+      "conflict_detected": true,
+      "conflict_question": false,
+      "conflict_correct": null,
+      "latency_s": 10.4,
+      "cost_usd": 0.0
+    },
+    {
+      "id": "q6",
+      "query": "Should a patient with low bleeding risk get a fixed 3 months of anticoagulation or indefinite therapy after unprovoked VTE?",
+      "answer": "For patients with low bleeding risk after a first unprovoked venous thromboembolism (VTE), the current recommendation is for indefinite extended therapy, not a fixed 3-month course, as per the updated guideline [anticoag-2022]. In contrast, the 2019 guideline [anticoag-2019] recommended a 3-month anticoagulation duration followed by reassessment of bleeding risk. There has been a revision in the guidance between the 2019 and 2022 versions, with [anticoag-2022] providing a more recent and updated recommendation.",
+      "verified": true,
+      "verify_reasons": [],
+      "retries": 1,
+      "retry_history": [
+        [
+          "conflict anticoag-2019/anticoag-2022 not both cited"
+        ]
+      ],
+      "conflict_detected": true,
+      "conflict_question": true,
+      "conflict_correct": true,
+      "latency_s": 28.37,
+      "cost_usd": 0.0
+    },
+    {
+      "id": "q7",
+      "query": "What should be added for an asthma patient not controlled on low-dose inhaled corticosteroid alone?",
+      "answer": "For an adult patient with persistent asthma not controlled on a low-dose inhaled corticosteroid alone, the recommended step-up therapy is a low-dose inhaled corticosteroid combined with a long-acting beta agonist, also known as ICS-LABA [asthma-2021].",
+      "verified": true,
+      "verify_reasons": [],
+      "retries": 0,
+      "retry_history": [],
+      "conflict_detected": false,
+      "conflict_question": false,
+      "conflict_correct": null,
+      "latency_s": 6.5,
+      "cost_usd": 0.0
+    },
+    {
+      "id": "q8",
+      "query": "What statin intensity is recommended for a patient with LDL 140 and high cardiovascular risk?",
+      "answer": "According to the lipid management guidelines, a high-intensity statin is recommended for a patient with LDL 140 and a 10-year cardiovascular risk score above 20%.",
+      "verified": true,
+      "verify_reasons": [],
+      "retries": 0,
+      "retry_history": [],
+      "conflict_detected": false,
+      "conflict_question": false,
+      "conflict_correct": null,
+      "latency_s": 3.77,
+      "cost_usd": 0.0
+    }
+  ]
+}

@@ -22,7 +22,7 @@ class ChatResult:
 
 
 class GatewayClient:
-    def __init__(self, base_url: str | None = None, api_key: str | None = None, timeout_s: float = 30.0):
+    def __init__(self, base_url: str | None = None, api_key: str | None = None, timeout_s: float = 90.0):
         self.base_url = (base_url or os.environ.get("TRIPWIRE_GATEWAY_URL", "http://localhost:8000/v1")).rstrip("/")
         self.api_key = api_key or os.environ.get("TRIPWIRE_GATEWAY_API_KEY", "")
         self._client = httpx.Client(timeout=timeout_s)
