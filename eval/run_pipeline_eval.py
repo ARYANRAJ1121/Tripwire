@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
@@ -40,48 +41,44 @@ def main() -> None:
     documents = load_corpus(ROOT / "data" / "guidelines")
     retriever = BM25Retriever(documents)
     qa_set = json.loads((ROOT / "eval" / "qa_set.json").read_text(encoding="utf-8"))
-    model = os.environ.get("TRIPWIRE_GATEWAY_MODEL", "llama3.2:3b")
+    # Groq is the default: ~10x lower latency than the local Ollama model for
+    # the same role, measured directly (2.7s vs 24-42s per call -- see F8/DECISIONS #24).
+    model = os.environ.get("TRIPWIRE_GATEWAY_MODEL", "openai/gpt-oss-120b")
     judge_model = os.environ.get("TRIPWIRE_JUDGE_MODEL") or None
     client = GatewayClient()
 
-    rows = []
-    verified_count = 0
-    retried_count = 0
-    conflict_questions_correct = 0
-    conflict_questions_total = 0
-    latencies = []
-
-    for item in qa_set:
+    def _run_one(item: dict) -> dict:
         result = pipeline.run(item["query"], retriever, client, model=model, k=K, judge_model=judge_model)
-        verified_count += int(result.verified)
-        retried_count += int(result.retries > 0)
-        latencies.append(result.latency_s)
-
         is_conflict_question = len(item["expected_doc_ids"]) > 1
-        conflict_correct = None
-        if is_conflict_question:
-            conflict_questions_total += 1
-            conflict_correct = len(result.conflicts.conflicts) > 0
-            conflict_questions_correct += int(conflict_correct)
+        conflict_correct = len(result.conflicts.conflicts) > 0 if is_conflict_question else None
+        return {
+            "id": item["id"],
+            "query": item["query"],
+            "answer": result.answer,
+            "verified": result.verified,
+            "verify_reasons": result.verify_reasons,
+            "retries": result.retries,
+            "retry_history": result.retry_history,
+            "conflict_detected": len(result.conflicts.conflicts) > 0,
+            "conflict_question": is_conflict_question,
+            "conflict_correct": conflict_correct,
+            "latency_s": round(result.latency_s, 2),
+            "cost_usd": result.cost_usd,
+        }
 
-        rows.append(
-            {
-                "id": item["id"],
-                "query": item["query"],
-                "answer": result.answer,
-                "verified": result.verified,
-                "verify_reasons": result.verify_reasons,
-                "retries": result.retries,
-                "retry_history": result.retry_history,
-                "conflict_detected": len(result.conflicts.conflicts) > 0,
-                "conflict_question": is_conflict_question,
-                "conflict_correct": conflict_correct,
-                "latency_s": round(result.latency_s, 2),
-                "cost_usd": result.cost_usd,
-            }
-        )
+    # Questions are independent of each other -- run them concurrently instead of
+    # one at a time. httpx.Client is thread-safe for making requests from multiple
+    # threads, so one GatewayClient can be shared across the pool.
+    with ThreadPoolExecutor(max_workers=min(len(qa_set), 6)) as pool:
+        rows = list(pool.map(_run_one, qa_set))
 
     client.close()
+
+    verified_count = sum(r["verified"] for r in rows)
+    retried_count = sum(r["retries"] > 0 for r in rows)
+    conflict_questions_total = sum(r["conflict_question"] for r in rows)
+    conflict_questions_correct = sum(bool(r["conflict_correct"]) for r in rows if r["conflict_question"])
+    latencies = [r["latency_s"] for r in rows]
 
     summary = {
         "k": K,
@@ -96,8 +93,7 @@ def main() -> None:
         "rows": rows,
     }
 
-    out_name = "pipeline_v2_groq_judge.json" if judge_model else "pipeline_v1.json"
-    out_path = ROOT / "eval" / "results" / out_name
+    out_path = ROOT / "eval" / "results" / "pipeline_latest.json"
     out_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
     print(f"verified_rate: {summary['verified_rate']:.2f}")

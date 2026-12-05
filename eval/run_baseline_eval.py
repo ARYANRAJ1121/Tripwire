@@ -47,7 +47,7 @@ def main() -> None:
     qa_set = json.loads((ROOT / "eval" / "qa_set.json").read_text(encoding="utf-8"))
 
     client = None
-    model = os.environ.get("TRIPWIRE_GATEWAY_MODEL", "llama3.2:3b")
+    model = os.environ.get("TRIPWIRE_GATEWAY_MODEL", "openai/gpt-oss-120b")
     if args.live:
         from tripwire.baseline import answer_query
         from tripwire.gateway_client import GatewayClient
