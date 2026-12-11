@@ -133,9 +133,17 @@ def main() -> None:
     print(f"conflict_detection_accuracy: {summary['conflict_detection_accuracy']}")
     print(f"avg_latency_s: {summary['avg_latency_s']}")
     for row in rows:
-        mark = "VERIFIED" if row["verified"] else "REJECTED"
+        if row["failed"]:
+            mark = "FAILED"
+        elif row["verified"]:
+            mark = "VERIFIED"
+        else:
+            mark = "REJECTED"
         print(f"  [{mark}] {row['id']} retries={row['retries']} conflict_detected={row['conflict_detected']}")
-        print(f"         answer: {row['answer'][:200]}")
+        if row["answer"] is not None:
+            print(f"         answer: {row['answer'][:200]}")
+        else:
+            print(f"         error: {row['error_type']}: {row['error_message']}")
     print(f"\nWrote {out_path.relative_to(ROOT)}")
 
 

@@ -1,0 +1,11 @@
+{
+  "scenario_name": "network-partition",
+  "target_container": "coalai_app",
+  "network": "coalai_default",
+  "pre_fault_ok": false,
+  "during_fault_failed": true,
+  "during_fault_error_type": "ReadTimeout",
+  "during_fault_time_to_fail_s": 90.0,
+  "recovery_time_s": 4.4,
+  "post_recovery_ok": true
+}

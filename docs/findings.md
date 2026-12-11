@@ -124,6 +124,18 @@ At k=3, Decision #10's original claim holds up: this corpus is small enough that
 
 **Status:** closed. `HybridRetriever` is available (`src/tripwire/embedding_retriever.py`) but not wired in as the pipeline default — see `DECISIONS.md` #26.
 
+## F10 — network partition fails slow (90s timeout) where a process kill fails fast (14s)
+
+**Found:** Added a third fault type, `network_partition` (`src/tripwire/chaos/network_fault.py`): instead of killing the Ollama container (F4), this disconnects the whole `coalai_app` container from its Docker network, then reconnects it, while the process itself keeps running. Ran it live (`eval/results/chaos_network_partition_v1.json`): `during_fault_error_type: "ReadTimeout"`, `during_fault_time_to_fail_s: 90.0` — it hit the gateway client's full 90s timeout, not a fast rejection. Recovery after reconnecting the network was fast (`recovery_time_s: 4.4`).
+
+**Why it matters:** F4's container-kill fault fails in ~14s with a clear connection error, because the OS immediately refuses new connections to a stopped process. A network partition is a meaningfully worse failure shape for the exact same underlying problem (the gateway is unreachable): the TCP connection attempt just hangs until *something* gives up, and here that something is this project's own 90s client-side timeout (`GatewayClient(timeout_s=90.0)`), not anything COALAI does. A caller using a shorter or no timeout would hang far longer. This is a real, previously-untested failure mode — "the service is down" and "the service is unreachable" are not the same fault from a caller's perspective, and this project only had evidence for the first one until now.
+
+**Side effect, also real:** while the network was partitioned, COALAI's own background accounting-reconciliation sweep (a separate async task inside the same container, unrelated to this project's calls) also failed with a DNS resolution error against Postgres (`accounting_reconciliation_sweep_failed`, `socket.gaierror`). A full network partition has blast radius beyond the request path a caller can see — background jobs inside the same process break too. Not something a container-kill fault (which stops the process, including its background tasks, as a unit) would ever surface.
+
+**Caveat:** `pre_fault_ok: false` in the same run — not a partition effect (the partition hadn't been injected yet when that check ran). It's Groq's free-tier rate limit (`429 Too Many Requests`, confirmed in `coalai_app` logs) being hit by the live eval run moments earlier in this same session. Noted rather than re-run repeatedly to force a cleaner number, consistent with this project's own standard of reporting what actually happened.
+
+**Status:** closed. This is a scoped-down version of the originally-planned "network-fault proxy on Groq/OpenRouter specifically" (blocking only one provider's egress while leaving others reachable needs a TLS-aware proxy with a DNS/hosts redirect — a real pattern, but fragile to build and verify blind). A full network partition is a real, different, and now-measured fault type; a provider-specific version remains a candidate follow-up, not done here.
+
 ## Infra note — cost field was nested, not top-level
 
 `GatewayClient` initially read `cost_usd` from the response root; COALAI actually returns it under `coalai.estimated_cost_usd` (confirmed against `COALAI/src/coalai/gateway/schemas.py`). Fixed in `src/tripwire/gateway_client.py`.

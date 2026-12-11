@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from tripwire.chaos.scenario_runner import (  # noqa: E402
     result_to_dict,
     run_budget_exhaustion_scenario,
+    run_network_partition_scenario,
     run_ollama_outage_scenario,
 )
 from tripwire.corpus import load_corpus  # noqa: E402
@@ -75,6 +76,16 @@ def main() -> None:
             limit_usd=scenario.get("limit_usd", 0.01),
             synthetic_charge_usd=scenario.get("synthetic_charge_usd", 1.00),
             recovery_timeout_s=scenario.get("recovery_timeout_s", 30),
+        )
+    elif fault_type == "network_partition":
+        result = run_network_partition_scenario(
+            query=scenario["query"],
+            retriever=retriever,
+            client=client,
+            model=model,
+            target_container=scenario["target_container"],
+            network=scenario["network"],
+            recovery_timeout_s=scenario.get("recovery_timeout_s", 60),
         )
     else:
         print(f"unknown fault_type: {fault_type}")

@@ -1,0 +1,6 @@
+name: network-partition
+fault_type: network_partition
+query: "What is first-line therapy for stage 2 hypertension in a diabetic patient per the current guideline?"
+target_container: coalai_app
+network: coalai_default
+recovery_timeout_s: 60

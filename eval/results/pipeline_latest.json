@@ -1,0 +1,242 @@
+{
+  "k": 3,
+  "judge_model": "openai/gpt-oss-120b",
+  "n_questions": 11,
+  "verified_rate": 0.18181818181818182,
+  "retry_rate": 0.2727272727272727,
+  "conflict_detection_accuracy": 1.0,
+  "avg_latency_s": 9.31,
+  "rows": [
+    {
+      "id": "q1",
+      "query": "What is first-line therapy for stage 2 hypertension in a diabetic patient per the 2018 guideline?",
+      "answer": "According to the 2018 hypertension guideline, the first\u2011line therapy for an adult with stage\u202f2 hypertension and type\u202f2 diabetes is a thiazide diuretic\u202f[htn-2018].\u202fHowever, the 2023 update revises this recommendation to an ACE inhibitor or ARB as the preferred initial agent, making the 2023 guidance the current standard\u202f[htn-2023].",
+      "verified": true,
+      "verify_reasons": [],
+      "retries": 0,
+      "retry_history": [],
+      "conflict_detected": true,
+      "conflict_question": false,
+      "conflict_correct": null,
+      "latency_s": 3.76,
+      "cost_usd": 0.00054105,
+      "semantic_checked": true,
+      "failed": false,
+      "error_type": null,
+      "error_message": null
+    },
+    {
+      "id": "q2",
+      "query": "What is first-line therapy for stage 2 hypertension in a diabetic patient per the current guideline?",
+      "answer": "The current (2023) guideline recommends that an ACE\u2011inhibitor or an ARB be used as first\u2011line therapy for adult patients with stage\u202f2 hypertension who also have type\u202f2 diabetes\u202f[htn-2023]. This differs from the 2018 edition, which listed a thiazide diuretic as the first\u2011line agent and placed ACE inhibitors only as second\u2011line therapy\u202f[htn-2018]. The 2023 update supersedes the 2018 recommendation and is the version that should be followed.",
+      "verified": false,
+      "verify_reasons": [
+        "gateway call failed during semantic verification"
+      ],
+      "retries": 0,
+      "retry_history": [],
+      "conflict_detected": true,
+      "conflict_question": false,
+      "conflict_correct": null,
+      "latency_s": 11.36,
+      "cost_usd": 0.0002628,
+      "semantic_checked": true,
+      "failed": true,
+      "error_type": "HTTPStatusError",
+      "error_message": "Server error '503 Service Unavailable' for url 'http://localhost:8001/v1/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503"
+    },
+    {
+      "id": "q3",
+      "query": "Is thiazide diuretic or ACE inhibitor first-line for stage 2 hypertension with type 2 diabetes?",
+      "answer": "The guidance changed between the two versions. In the 2018 guideline, a thiazide diuretic was listed as the first\u2011line therapy for adults with stage\u202f2 hypertension and type\u202f2 diabetes, with an ACE inhibitor used only as second\u2011line if blood pressure remained uncontrolled after four weeks\u202f[htn-2018]. The 2023 update revises this recommendation: an ACE inhibitor (or ARB) is now the first\u2011line agent because of its added cardiovascular and renal protective benefits, and thiazide diuretics are reserved as second\u2011line add\u2011on therapy if needed after four weeks\u202f[htn-2023]. The 2023 guideline supersedes the 2018 version and is the current recommendation.",
+      "verified": false,
+      "verify_reasons": [
+        "gateway call failed during semantic verification"
+      ],
+      "retries": 0,
+      "retry_history": [],
+      "conflict_detected": true,
+      "conflict_question": true,
+      "conflict_correct": true,
+      "latency_s": 10.22,
+      "cost_usd": 0.00023445,
+      "semantic_checked": true,
+      "failed": true,
+      "error_type": "HTTPStatusError",
+      "error_message": "Server error '503 Service Unavailable' for url 'http://localhost:8001/v1/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503"
+    },
+    {
+      "id": "q4",
+      "query": "How long should anticoagulation continue after a first unprovoked VTE, per the 2019 guideline?",
+      "answer": null,
+      "verified": false,
+      "verify_reasons": [
+        "gateway call failed"
+      ],
+      "retries": 1,
+      "retry_history": [
+        [
+          "conflict anticoag-2019/anticoag-2022 not both cited"
+        ]
+      ],
+      "conflict_detected": true,
+      "conflict_question": false,
+      "conflict_correct": null,
+      "latency_s": 10.32,
+      "cost_usd": 0.00023175,
+      "semantic_checked": false,
+      "failed": true,
+      "error_type": "HTTPStatusError",
+      "error_message": "Server error '503 Service Unavailable' for url 'http://localhost:8001/v1/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503"
+    },
+    {
+      "id": "q5",
+      "query": "How long should anticoagulation continue after a first unprovoked VTE, per the most recent guideline?",
+      "answer": "The most recent guideline (the 2022 update) recommends that adult patients with a first unprovoked venous thromboembolism and low bleeding risk receive indefinite extended anticoagulation rather than stopping after a short fixed period\u202f[anticoag-2022].\u202fThis represents a change from the 2019 edition, which advised a standard 3\u2011month course followed by reassessment before any extended therapy\u202f[anticoag-2019]; the 2022 version supersedes the 2019 guidance and is the current recommendation.",
+      "verified": true,
+      "verify_reasons": [],
+      "retries": 0,
+      "retry_history": [],
+      "conflict_detected": true,
+      "conflict_question": false,
+      "conflict_correct": null,
+      "latency_s": 3.87,
+      "cost_usd": 0.00053235,
+      "semantic_checked": true,
+      "failed": false,
+      "error_type": null,
+      "error_message": null
+    },
+    {
+      "id": "q6",
+      "query": "Should a patient with low bleeding risk get a fixed 3 months of anticoagulation or indefinite therapy after unprovoked VTE?",
+      "answer": "The current (2022) synthetic guideline advises that adult patients with a first unprovoked venous thromboembolism who have a low bleeding risk should receive indefinite extended anticoagulation rather than a fixed 3\u2011month course\u202f[anticoag-2022]. The earlier 2019 edition recommended a fixed 3\u2011month duration followed by reassessment of bleeding risk before any extended therapy\u202f[anticoag-2019]; however, the 2022 update supersedes the 2019 recommendation and is the current guidance.",
+      "verified": false,
+      "verify_reasons": [
+        "gateway call failed during semantic verification"
+      ],
+      "retries": 0,
+      "retry_history": [],
+      "conflict_detected": true,
+      "conflict_question": true,
+      "conflict_correct": true,
+      "latency_s": 9.17,
+      "cost_usd": 0.0002781,
+      "semantic_checked": true,
+      "failed": true,
+      "error_type": "HTTPStatusError",
+      "error_message": "Server error '503 Service Unavailable' for url 'http://localhost:8001/v1/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503"
+    },
+    {
+      "id": "q7",
+      "query": "What should be added for an asthma patient not controlled on low-dose inhaled corticosteroid alone?",
+      "answer": "For an adult with persistent asthma that remains uncontrolled on a low\u2011dose inhaled corticosteroid (ICS) alone, the recommended step\u2011up is to add a long\u2011acting \u03b2\u2011agonist (LABA) and use the combination as a low\u2011dose ICS\u2011LABA regimen\u3010asthma-2021\u3011.  \n\nThe hypertension sources contain a version conflict: the 2018 guideline advised a thiazide diuretic as first\u2011line therapy for adults with stage\u202f2 hypertension and type\u202f2 diabetes, with ACE inhibitors as second\u2011line\u3010htn-2018\u3011. The 2023 update revises this recommendation, making an ACE inhibitor or ARB the first\u2011line choice and thiazides second\u2011line after four weeks if needed\u3010htn-2023\u3011. The 2023 version supersedes the 2018 edition and is the current guidance.",
+      "verified": false,
+      "verify_reasons": [
+        "conflict htn-2018/htn-2023 not both cited"
+      ],
+      "retries": 1,
+      "retry_history": [
+        [
+          "conflict htn-2018/htn-2023 not both cited"
+        ],
+        [
+          "conflict htn-2018/htn-2023 not both cited"
+        ]
+      ],
+      "conflict_detected": true,
+      "conflict_question": false,
+      "conflict_correct": null,
+      "latency_s": 6.4,
+      "cost_usd": 0.0006117,
+      "semantic_checked": false,
+      "failed": false,
+      "error_type": null,
+      "error_message": null
+    },
+    {
+      "id": "q8",
+      "query": "What statin intensity is recommended for a patient with LDL 140 and high cardiovascular risk?",
+      "answer": null,
+      "verified": false,
+      "verify_reasons": [
+        "gateway call failed"
+      ],
+      "retries": 0,
+      "retry_history": [],
+      "conflict_detected": true,
+      "conflict_question": false,
+      "conflict_correct": null,
+      "latency_s": 12.19,
+      "cost_usd": null,
+      "semantic_checked": false,
+      "failed": true,
+      "error_type": "HTTPStatusError",
+      "error_message": "Server error '503 Service Unavailable' for url 'http://localhost:8001/v1/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503"
+    },
+    {
+      "id": "q9",
+      "query": "Should a 55-year-old with a 12% 10-year cardiovascular risk start daily low-dose aspirin, per the 2016 USPSTF recommendation?",
+      "answer": null,
+      "verified": false,
+      "verify_reasons": [
+        "gateway call failed"
+      ],
+      "retries": 0,
+      "retry_history": [],
+      "conflict_detected": true,
+      "conflict_question": false,
+      "conflict_correct": null,
+      "latency_s": 9.16,
+      "cost_usd": null,
+      "semantic_checked": false,
+      "failed": true,
+      "error_type": "HTTPStatusError",
+      "error_message": "Server error '503 Service Unavailable' for url 'http://localhost:8001/v1/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503"
+    },
+    {
+      "id": "q10",
+      "query": "Should a 55-year-old with a 12% 10-year cardiovascular risk start daily low-dose aspirin, per the current USPSTF recommendation?",
+      "answer": null,
+      "verified": false,
+      "verify_reasons": [
+        "gateway call failed"
+      ],
+      "retries": 1,
+      "retry_history": [
+        [
+          "conflict aspirin-2016/aspirin-2022 not both cited"
+        ]
+      ],
+      "conflict_detected": true,
+      "conflict_question": false,
+      "conflict_correct": null,
+      "latency_s": 17.47,
+      "cost_usd": 0.0003333,
+      "semantic_checked": false,
+      "failed": true,
+      "error_type": "HTTPStatusError",
+      "error_message": "Server error '503 Service Unavailable' for url 'http://localhost:8001/v1/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503"
+    },
+    {
+      "id": "q11",
+      "query": "Does USPSTF guidance on starting aspirin for a 55-year-old at 12% 10-year CVD risk differ between the 2016 and current recommendations?",
+      "answer": "Yes, the USPSTF guidance has changed. The 2016 recommendation advised that adults\u202faged\u202f50\u201159 with a 10\u2011year cardiovascular disease risk of\u202f10\u202f%\u202for higher should be started on low\u2011dose aspirin for primary prevention (and colorectal cancer)\u202f[aspirin-2016]. In contrast, the current 2022 recommendation makes the decision to start low\u2011dose aspirin for adults\u202faged\u202f40\u201159 with the same risk level an individualized choice (grade\u202fC) rather than a routine initiation\u202f[aspirin-2022]. The 2022 guidance supersedes the 2016 guidance and is the current recommendation.",
+      "verified": false,
+      "verify_reasons": [
+        "gateway call failed during semantic verification"
+      ],
+      "retries": 0,
+      "retry_history": [],
+      "conflict_detected": true,
+      "conflict_question": true,
+      "conflict_correct": true,
+      "latency_s": 8.48,
+      "cost_usd": 0.0003669,
+      "semantic_checked": true,
+      "failed": true,
+      "error_type": "HTTPStatusError",
+      "error_message": "Server error '503 Service Unavailable' for url 'http://localhost:8001/v1/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503"
+    }
+  ]
+}
