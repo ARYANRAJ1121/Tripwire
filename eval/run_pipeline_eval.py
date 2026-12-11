@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -21,6 +22,7 @@ from tripwire import pipeline  # noqa: E402
 from tripwire.corpus import load_corpus  # noqa: E402
 from tripwire.gateway_client import GatewayClient  # noqa: E402
 from tripwire.retrieval import BM25Retriever  # noqa: E402
+from tripwire.trace_store import TraceStore  # noqa: E402
 
 K = 3
 
@@ -64,6 +66,10 @@ def main() -> None:
             "conflict_correct": conflict_correct,
             "latency_s": round(result.latency_s, 2),
             "cost_usd": result.cost_usd,
+            "semantic_checked": result.semantic_checked,
+            "failed": result.failed,
+            "error_type": result.error_type,
+            "error_message": result.error_message,
         }
 
     # Questions are independent of each other -- run them concurrently instead of
@@ -95,6 +101,32 @@ def main() -> None:
 
     out_path = ROOT / "eval" / "results" / "pipeline_latest.json"
     out_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+
+    # Flat JSON files overwrite on every run, so there's no trend without this --
+    # see trace_store.py docstring and README "What's not built".
+    store = TraceStore(ROOT / "eval" / "results" / "trace.db")
+    run_batch = time.strftime("%Y-%m-%dT%H:%M:%S")
+    for row in rows:
+        store.record(
+            run_batch=run_batch,
+            question_id=row["id"],
+            query=row["query"],
+            model=model,
+            judge_model=judge_model,
+            answer=row["answer"],
+            verified=row["verified"],
+            verify_reasons=row["verify_reasons"],
+            retries=row["retries"],
+            retry_history=row["retry_history"],
+            conflict_detected=row["conflict_detected"],
+            semantic_checked=row["semantic_checked"],
+            latency_s=row["latency_s"],
+            cost_usd=row["cost_usd"],
+            failed=row["failed"],
+            error_type=row["error_type"],
+            error_message=row["error_message"],
+        )
+    store.close()
 
     print(f"verified_rate: {summary['verified_rate']:.2f}")
     print(f"retry_rate: {summary['retry_rate']:.2f}")

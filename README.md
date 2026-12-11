@@ -17,10 +17,10 @@
 
 ```powershell
 pip install -r requirements.txt
-pytest tests/ -q                       # 26 unit tests, no live services needed
+pytest tests/ -q                       # 33 unit tests; the 4 embedding-retriever ones download small local models on first run
 ```
 
-Everything above runs with no external dependencies. Live/chaos runs additionally need [COALAI](../COALAI) running locally and a provisioned tenant key in `.env` (`TRIPWIRE_GATEWAY_URL`, `TRIPWIRE_GATEWAY_API_KEY`, `TRIPWIRE_GATEWAY_MODEL`):
+Everything above needs no live services (COALAI, Docker) — the embedding-retriever tests do fetch two small ONNX models from Hugging Face on first run only, then run fully offline. Live/chaos runs additionally need [COALAI](../COALAI) running locally and a provisioned tenant key in `.env` (`TRIPWIRE_GATEWAY_URL`, `TRIPWIRE_GATEWAY_API_KEY`, `TRIPWIRE_GATEWAY_MODEL`):
 
 ```powershell
 python eval/run_pipeline_eval.py                                # full 11-question live eval -> eval/results/pipeline_latest.json
@@ -54,15 +54,15 @@ Everything left of the gateway is the **test workload** (the RAG pipeline). Ever
 | LLM evaluation & LLM-as-judge | Hand-built eval harness (`eval/`), a heuristic verifier, and a second LLM-based semantic verifier whose own false-positive rate was measured (F7), root-caused to judge-model quality, and fixed by swapping only the judge model (F8) — not by tweaking the mechanism blindly. |
 | Chaos / fault-injection engineering | Two real fault injectors against a live service: Docker container kill/restart and a direct, reversible Postgres ledger write, each with measured recovery time. |
 | Systems reading before writing | Read COALAI's actual source (`accounting/service.py`, `gateway/schemas.py`) before writing any fault-injection SQL or cost-parsing code, to avoid acting on a wrong assumption about undocumented behavior (`DECISIONS.md` #13, #14). |
-| Retrieval | BM25 lexical search with metadata-driven conflict/staleness detection (`supersedes`/`superseded_by`) instead of a blind top-k blend. |
-| Test discipline & CI | 26 unit tests (mocked gateway failures, budget-fault subprocess calls, verifier edge cases), GitHub Actions regression gate on retrieval recall@k. |
+| Retrieval | BM25 lexical search with metadata-driven conflict/staleness detection (`supersedes`/`superseded_by`) instead of a blind top-k blend. A dense embedding + cross-encoder reranker path (`fastembed`, no torch) was built and measured against BM25 head-to-head rather than assumed better — see F9. |
+| Test discipline & CI | 33 unit tests (mocked gateway failures, budget-fault subprocess calls, verifier edge cases, a trace-store persistence check, real local-model retrieval comparisons), GitHub Actions regression gate on retrieval recall@k. |
 | Infra scripting | `httpx` client against an OpenAI-compatible gateway API, `subprocess`-driven Docker control, raw `psql` for schema-level DB access with no admin API. |
 
 ## What's actually built
 
 **The pipeline under test** (`src/tripwire/`): Planner → Retriever → Conflict/staleness check → Synthesizer → Verifier, with one bounded self-correction retry.
 - Planner: heuristic (regex), not an LLM call — splits comparison-style queries into sub-questions.
-- Retriever: BM25 lexical search (`rank_bm25`) over a 9-document corpus (7 synthetic, clearly labeled as such; 2 real USPSTF-sourced documents with `source_url` provenance).
+- Retriever: BM25 lexical search (`rank_bm25`) over a 9-document corpus (7 synthetic, clearly labeled as such; 2 real USPSTF-sourced documents with `source_url` provenance) — the pipeline's default. An embedding + cross-encoder reranker alternative (`HybridRetriever`, `src/tripwire/embedding_retriever.py`) exists and was measured against BM25, not assumed better: tied at recall@3 (what the pipeline actually uses), a modest real gain at recall@1. Not wired in as the default since the measured gain doesn't show up at the k in use — see F9.
 - Conflict check: deterministic, metadata-based (`supersedes`/`superseded_by` frontmatter) — flags when retrieval pulls both a guideline and the version it replaced.
 - Synthesizer: drafts a cited answer via COALAI; gets the rejection reason fed back on retry.
 - Verifier: heuristic, zero-LLM-cost — checks for fabricated citations, bare-citation non-answers, and that surfaced conflicts are actually addressed. **Cannot** check whether a citation's content actually supports the specific claim.
@@ -74,12 +74,12 @@ Everything left of the gateway is the **test workload** (the RAG pipeline). Ever
 
 **Eval + CI**: an 11-question hand-written eval set (`eval/qa_set.json`) — not the originally planned ~100; see `DECISIONS.md` #15 for why — plus a GitHub Actions gate that checks retrieval recall@k on every push. Chaos/live-pipeline checks are deliberately **not** in CI (no COALAI stack on the runner) — see `DECISIONS.md` #16.
 
+**Trace store** (`src/tripwire/trace_store.py`): every individual question's run — answer, verified/retry history, latency, cost — persists to a real SQLite table, not just the latest run's flat JSON file, so `verified_rate` can be tracked across runs over time instead of being overwritten on each run.
+
 ## What's not built (scoped out, not forgotten)
 
-- No embeddings/reranker — BM25 only; corpus is small enough that this hasn't been a bottleneck yet (`DECISIONS.md` #10).
 - No network-fault proxy or process-killer-on-Groq/OpenRouter — only container-stop and budget-drain faults exist.
-- No Prometheus/Grafana wiring — results are JSON files (`eval/results/*.json`), not a metrics store.
-- No SQLite trace store.
+- No Prometheus/Grafana wiring — `TraceStore` (below) is a durable SQLite record, not a metrics store with dashboards/alerting.
 
 ## Findings (the actual evidence)
 
@@ -95,6 +95,7 @@ Full detail, including exact model answers and source text, in [`docs/findings.m
 | F6 | Real USPSTF aspirin question, real age-bracket rule | Model cited the right source but applied the 60+ "don't start" rule to a 55-year-old. Heuristic verifier marked it **VERIFIED** — citation was valid, so it had no way to know the content was wrong. |
 | F7 | Added a semantic (LLM-judge) verifier to catch F6-class errors, re-ran the full eval | `verified_rate` dropped from **1.00 → 0.45**, `retry_rate` rose from **0.18 → 0.73**. Hand-checked every rejection: the judge caught the real F6 error, but also produced real false positives (rejecting correct answers) — traced to the judge call using the same weak local model as the synthesizer. The 1.00 "verified" rate before this included the confidently-wrong F6 answer, so trading it for visible false rejections was already a real improvement, just not a clean one. |
 | F8 | Swapped only the judge model (Groq's `openai/gpt-oss-120b`, synthesizer unchanged), re-ran the same eval | `verified_rate` rose to **0.64**, `retry_rate` fell to **0.55**. Every rejection now carries precise, quoted reasoning instead of garbled false positives — one of them caught the exact original F6 pattern (60+ "don't start" rule misapplied to a 55-year-old) on the first draft. Confirms F7 was a judge-model-quality problem, not a design flaw in the verifier mechanism itself. |
+| F9 | Measured an embedding+reranker retriever against BM25 instead of assuming it's better | Tied at recall@3 (**1.00 vs 1.00** — what the pipeline actually uses, confirming the original scoping call). At recall@1: **0.55 vs 0.45**, a real but modest gain with one regression alongside two wins, not a clean sweep. Built (`HybridRetriever`) but not switched in as the default, since the measured gain doesn't show up at the k in use. |
 
 The throughline: a format/citation-only Verifier will tell you a RAG pipeline is "working" right up until it confidently tells a 55-year-old the wrong thing about aspirin, and the harness that's supposed to measure reliability has to be honest about its own new failure mode too, not just the old one — and then actually fix it, not just note it.
 
@@ -110,13 +111,15 @@ src/tripwire/
   chaos/           docker_fault.py, budget_fault.py, scenario_runner.py
   corpus.py        guideline loader (YAML frontmatter + markdown body)
   retrieval.py     BM25Retriever
+  embedding_retriever.py  EmbeddingRetriever, HybridRetriever (fastembed, opt-in)
+  trace_store.py   SQLite record of every pipeline run
   gateway_client.py  COALAI API client
   pipeline.py      wires the 5 agents + retry loop together
 data/guidelines/   9 guideline documents (7 synthetic, 2 real USPSTF-sourced)
-eval/              qa_set.json, run_*_eval.py, check_regression.py, results/
+eval/              qa_set.json, run_*_eval.py, run_retriever_comparison.py, check_regression.py, results/
 scenarios/         chaos scenario YAML configs
-tests/             26 unit tests
-docs/findings.md   full evidence log (F1-F8)
+tests/             33 unit tests
+docs/findings.md   full evidence log (F1-F9)
 DECISIONS.md       running decision log with reasoning for every nontrivial call
 OPEN_QUESTIONS.md  what's still unresolved
 ```

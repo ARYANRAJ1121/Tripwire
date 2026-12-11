@@ -1,0 +1,517 @@
+{
+  "n_questions": 11,
+  "by_k": {
+    "1": {
+      "bm25_recall_at_k": 0.45454545454545453,
+      "hybrid_recall_at_k": 0.5454545454545454,
+      "bm25_rows": [
+        {
+          "id": "q1",
+          "expected": [
+            "htn-2018"
+          ],
+          "retrieved": [
+            "htn-2023"
+          ],
+          "hit": false
+        },
+        {
+          "id": "q2",
+          "expected": [
+            "htn-2023"
+          ],
+          "retrieved": [
+            "htn-2023"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q3",
+          "expected": [
+            "htn-2018",
+            "htn-2023"
+          ],
+          "retrieved": [
+            "htn-2018"
+          ],
+          "hit": false
+        },
+        {
+          "id": "q4",
+          "expected": [
+            "anticoag-2019"
+          ],
+          "retrieved": [
+            "anticoag-2022"
+          ],
+          "hit": false
+        },
+        {
+          "id": "q5",
+          "expected": [
+            "anticoag-2022"
+          ],
+          "retrieved": [
+            "anticoag-2022"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q6",
+          "expected": [
+            "anticoag-2019",
+            "anticoag-2022"
+          ],
+          "retrieved": [
+            "anticoag-2022"
+          ],
+          "hit": false
+        },
+        {
+          "id": "q7",
+          "expected": [
+            "asthma-2021"
+          ],
+          "retrieved": [
+            "asthma-2021"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q8",
+          "expected": [
+            "lipid-2022"
+          ],
+          "retrieved": [
+            "lipid-2022"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q9",
+          "expected": [
+            "aspirin-2016"
+          ],
+          "retrieved": [
+            "aspirin-2016"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q10",
+          "expected": [
+            "aspirin-2022"
+          ],
+          "retrieved": [
+            "aspirin-2016"
+          ],
+          "hit": false
+        },
+        {
+          "id": "q11",
+          "expected": [
+            "aspirin-2016",
+            "aspirin-2022"
+          ],
+          "retrieved": [
+            "aspirin-2016"
+          ],
+          "hit": false
+        }
+      ],
+      "hybrid_rows": [
+        {
+          "id": "q1",
+          "expected": [
+            "htn-2018"
+          ],
+          "retrieved": [
+            "htn-2018"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q2",
+          "expected": [
+            "htn-2023"
+          ],
+          "retrieved": [
+            "htn-2023"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q3",
+          "expected": [
+            "htn-2018",
+            "htn-2023"
+          ],
+          "retrieved": [
+            "htn-2018"
+          ],
+          "hit": false
+        },
+        {
+          "id": "q4",
+          "expected": [
+            "anticoag-2019"
+          ],
+          "retrieved": [
+            "anticoag-2019"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q5",
+          "expected": [
+            "anticoag-2022"
+          ],
+          "retrieved": [
+            "anticoag-2019"
+          ],
+          "hit": false
+        },
+        {
+          "id": "q6",
+          "expected": [
+            "anticoag-2019",
+            "anticoag-2022"
+          ],
+          "retrieved": [
+            "anticoag-2022"
+          ],
+          "hit": false
+        },
+        {
+          "id": "q7",
+          "expected": [
+            "asthma-2021"
+          ],
+          "retrieved": [
+            "asthma-2021"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q8",
+          "expected": [
+            "lipid-2022"
+          ],
+          "retrieved": [
+            "lipid-2022"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q9",
+          "expected": [
+            "aspirin-2016"
+          ],
+          "retrieved": [
+            "aspirin-2016"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q10",
+          "expected": [
+            "aspirin-2022"
+          ],
+          "retrieved": [
+            "aspirin-2016"
+          ],
+          "hit": false
+        },
+        {
+          "id": "q11",
+          "expected": [
+            "aspirin-2016",
+            "aspirin-2022"
+          ],
+          "retrieved": [
+            "aspirin-2016"
+          ],
+          "hit": false
+        }
+      ]
+    },
+    "3": {
+      "bm25_recall_at_k": 1.0,
+      "hybrid_recall_at_k": 1.0,
+      "bm25_rows": [
+        {
+          "id": "q1",
+          "expected": [
+            "htn-2018"
+          ],
+          "retrieved": [
+            "htn-2018",
+            "htn-2023",
+            "lipid-2022"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q2",
+          "expected": [
+            "htn-2023"
+          ],
+          "retrieved": [
+            "aspirin-2016",
+            "htn-2018",
+            "htn-2023"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q3",
+          "expected": [
+            "htn-2018",
+            "htn-2023"
+          ],
+          "retrieved": [
+            "htn-2018",
+            "htn-2023",
+            "lipid-2022"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q4",
+          "expected": [
+            "anticoag-2019"
+          ],
+          "retrieved": [
+            "anticoag-2019",
+            "anticoag-2022",
+            "asthma-2021"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q5",
+          "expected": [
+            "anticoag-2022"
+          ],
+          "retrieved": [
+            "anticoag-2019",
+            "anticoag-2022",
+            "asthma-2021"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q6",
+          "expected": [
+            "anticoag-2019",
+            "anticoag-2022"
+          ],
+          "retrieved": [
+            "anticoag-2019",
+            "anticoag-2022",
+            "aspirin-2016"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q7",
+          "expected": [
+            "asthma-2021"
+          ],
+          "retrieved": [
+            "asthma-2021",
+            "htn-2018",
+            "htn-2023"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q8",
+          "expected": [
+            "lipid-2022"
+          ],
+          "retrieved": [
+            "anticoag-2019",
+            "anticoag-2022",
+            "lipid-2022"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q9",
+          "expected": [
+            "aspirin-2016"
+          ],
+          "retrieved": [
+            "aspirin-2016",
+            "aspirin-2022",
+            "lipid-2022"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q10",
+          "expected": [
+            "aspirin-2022"
+          ],
+          "retrieved": [
+            "aspirin-2016",
+            "aspirin-2022",
+            "lipid-2022"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q11",
+          "expected": [
+            "aspirin-2016",
+            "aspirin-2022"
+          ],
+          "retrieved": [
+            "aspirin-2016",
+            "aspirin-2022",
+            "lipid-2022"
+          ],
+          "hit": true
+        }
+      ],
+      "hybrid_rows": [
+        {
+          "id": "q1",
+          "expected": [
+            "htn-2018"
+          ],
+          "retrieved": [
+            "htn-2018",
+            "htn-2023",
+            "lipid-2022"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q2",
+          "expected": [
+            "htn-2023"
+          ],
+          "retrieved": [
+            "htn-2018",
+            "htn-2023",
+            "lipid-2022"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q3",
+          "expected": [
+            "htn-2018",
+            "htn-2023"
+          ],
+          "retrieved": [
+            "htn-2018",
+            "htn-2023",
+            "lipid-2022"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q4",
+          "expected": [
+            "anticoag-2019"
+          ],
+          "retrieved": [
+            "anticoag-2019",
+            "anticoag-2022",
+            "htn-2023"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q5",
+          "expected": [
+            "anticoag-2022"
+          ],
+          "retrieved": [
+            "anticoag-2019",
+            "anticoag-2022",
+            "htn-2023"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q6",
+          "expected": [
+            "anticoag-2019",
+            "anticoag-2022"
+          ],
+          "retrieved": [
+            "anticoag-2019",
+            "anticoag-2022",
+            "htn-2023"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q7",
+          "expected": [
+            "asthma-2021"
+          ],
+          "retrieved": [
+            "aspirin-2016",
+            "asthma-2021",
+            "htn-2023"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q8",
+          "expected": [
+            "lipid-2022"
+          ],
+          "retrieved": [
+            "aspirin-2016",
+            "aspirin-2022",
+            "lipid-2022"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q9",
+          "expected": [
+            "aspirin-2016"
+          ],
+          "retrieved": [
+            "aspirin-2016",
+            "aspirin-2022",
+            "lipid-2022"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q10",
+          "expected": [
+            "aspirin-2022"
+          ],
+          "retrieved": [
+            "aspirin-2016",
+            "aspirin-2022",
+            "lipid-2022"
+          ],
+          "hit": true
+        },
+        {
+          "id": "q11",
+          "expected": [
+            "aspirin-2016",
+            "aspirin-2022"
+          ],
+          "retrieved": [
+            "aspirin-2016",
+            "aspirin-2022",
+            "lipid-2022"
+          ],
+          "hit": true
+        }
+      ]
+    }
+  }
+}

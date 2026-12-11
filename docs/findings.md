@@ -107,6 +107,23 @@ More importantly than the numbers: hand-checking every rejection under the stron
 
 **Status:** closed. Open follow-up: the synthesizer itself still produces wrong-enough answers ~1/3 of the time on this corpus (that's what the strong judge is now correctly catching) — a candidate next step is improving the synthesizer's prompt or model, not the verifier.
 
+## F9 — embeddings/reranker measured against BM25, not assumed (follow-up to Decision #10)
+
+**Found:** Decision #10 deferred embeddings with the claim "no measurable benefit until the corpus is large enough for lexical search to miss paraphrased queries." That claim was never actually tested. Built `EmbeddingRetriever` (dense, `fastembed`'s `BAAI/bge-small-en-v1.5`) and `HybridRetriever` (BM25 ∪ embedding candidate pool, reranked by a cross-encoder, `Xenova/ms-marco-MiniLM-L-6-v2`), then ran both against BM25 on the real 11-question eval set (`eval/run_retriever_comparison.py`).
+
+**Result** (`eval/results/retriever_comparison.json`):
+
+| k | BM25 recall | Hybrid recall |
+|---|---|---|
+| 3 (what the pipeline actually uses) | 1.00 | 1.00 |
+| 1 | 0.45 (5/11) | 0.55 (6/11) |
+
+At k=3, Decision #10's original claim holds up: this corpus is small enough that BM25's top-3 already catches everything, and embeddings add nothing measurable. At the tighter k=1, there's a real but modest gain (q1 and q4 newly correct) alongside one regression (q5 newly wrong) — not a clean win, and not worth switching the pipeline's default retriever over (which runs at k=3). Separately, a single hand-picked heavy-paraphrase query (sharing almost no tokens with the target document) shows the structural gap clearly: BM25 ranks the wrong document #1; Hybrid and embeddings both rank the correct one in the top 2 (`tests/test_embedding_retriever.py`).
+
+**Why it matters:** this is the result a careful test should produce — confirming a prior claim where it's actually true (k=3, this corpus) rather than replacing it with a new unverified claim ("embeddings are better"). The real, demonstrated value of the embedding/reranker path is for paraphrased queries at tight k, or if the corpus grows past what BM25's top-k can reliably cover — not for this pipeline's current defaults.
+
+**Status:** closed. `HybridRetriever` is available (`src/tripwire/embedding_retriever.py`) but not wired in as the pipeline default — see `DECISIONS.md` #26.
+
 ## Infra note — cost field was nested, not top-level
 
 `GatewayClient` initially read `cost_usd` from the response root; COALAI actually returns it under `coalai.estimated_cost_usd` (confirmed against `COALAI/src/coalai/gateway/schemas.py`). Fixed in `src/tripwire/gateway_client.py`.
