@@ -23,7 +23,7 @@ pytest tests/ -q                       # 26 unit tests, no live services needed
 Everything above runs with no external dependencies. Live/chaos runs additionally need [COALAI](../COALAI) running locally and a provisioned tenant key in `.env` (`TRIPWIRE_GATEWAY_URL`, `TRIPWIRE_GATEWAY_API_KEY`, `TRIPWIRE_GATEWAY_MODEL`):
 
 ```powershell
-python eval/run_pipeline_eval.py                                # full 11-question live eval -> eval/results/pipeline_v1.json
+python eval/run_pipeline_eval.py                                # full 11-question live eval -> eval/results/pipeline_latest.json
 python run_chaos_scenario.py scenarios/ollama_outage.yaml       # kills the Ollama container mid-query, measures recovery
 python run_chaos_scenario.py scenarios/budget_exhaustion.yaml   # drains the tenant's budget mid-query, measures recovery
 ```
@@ -88,6 +88,8 @@ Full detail, including exact model answers and source text, in [`docs/findings.m
 | # | What | Result |
 |---|---|---|
 | F1 | Groundedness failure, intermittent | Same question, same retrieval: correct answer on one run, hallucinated negative on another. Heuristic verifier can't catch it (it isn't a format problem). |
+| F2 | Malformed answer format | Model returned a bare citation marker (`[htn-2023] [1]`) as the entire answer — no actual sentence — despite retrieving the right source. Open, tracked as a synthesizer-prompt issue. |
+| F3 | Conflict detection over-triggers at small corpus scale | BM25 pulls both the current and superseded guideline into top-3 even when the question already names one version, so the conflict check fires and forces both-sides framing unnecessarily. Not a correctness bug (answers stayed accurate) — logged as a refinement, not fixed. |
 | F4 | Ollama container killed mid-pipeline | Fails cleanly in **13.97s** (no silent hang), recovers in **23.54s**. No corruption at any point. |
 | F5 | Budget exhausted mid-pipeline | Fails in **0.16s**, no retry — COALAI distinguishes "definitely rejected" from "maybe transient" and doesn't waste time retrying a dead budget. |
 | F6 | Real USPSTF aspirin question, real age-bracket rule | Model cited the right source but applied the 60+ "don't start" rule to a 55-year-old. Heuristic verifier marked it **VERIFIED** — citation was valid, so it had no way to know the content was wrong. |
@@ -114,9 +116,7 @@ data/guidelines/   9 guideline documents (7 synthetic, 2 real USPSTF-sourced)
 eval/              qa_set.json, run_*_eval.py, check_regression.py, results/
 scenarios/         chaos scenario YAML configs
 tests/             26 unit tests
-docs/findings.md   full evidence log (F1-F7)
+docs/findings.md   full evidence log (F1-F8)
 DECISIONS.md       running decision log with reasoning for every nontrivial call
 OPEN_QUESTIONS.md  what's still unresolved
 ```
-
-Private repo: `github.com/ARYANRAJ1121/Tripwire`.
