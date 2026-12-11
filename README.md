@@ -39,28 +39,12 @@ Tripwire measures both, with real numbers, against a real gateway, using real (n
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    Q[Query] --> P[Planner]
-    P --> R[Retriever\nBM25]
-    R --> C[Conflict /\nstaleness check]
-    C --> S[Synthesizer]
-    S --> HV{Heuristic\nVerifier}
-    HV -- fail --> S
-    HV -- pass --> SV{Semantic\nVerifier}
-    SV -- fail --> S
-    SV -- pass --> OUT[Final answer]
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.png">
+  <img alt="Tripwire architecture: a 5-agent pipeline (planner, retriever, conflict check, synthesizer, heuristic verifier, semantic verifier) calls the COALAI gateway, which the chaos harness attacks from outside by killing the provider and draining the budget, leading to one of two outcomes -- failing loudly, or looking fine while giving a confidently wrong answer." src="docs/architecture-light.png">
+</picture>
 
-    S -.calls.-> GW[(COALAI Gateway)]
-    SV -.calls.-> GW
-    GW --> OL[Ollama]
-
-    CH[[Chaos Harness]] -.container stop/start.-> OL
-    CH -.budget-drain write.-> PG[(Postgres ledger)]
-    CH -.scenario YAML.-> GW
-```
-
-Everything left of the gateway is the **test workload** (the RAG pipeline). Everything acting on the gateway from outside — the chaos harness — is the **actual deliverable**.
+Everything left of the gateway is the **test workload** (the RAG pipeline). Everything acting on the gateway from outside — the chaos harness — is the **actual deliverable**. The right-hand outcome is the real finding (F6): nothing crashes, nothing errors, the pipeline just confidently gets the clinical fact wrong.
 
 ## Skills demonstrated
 
