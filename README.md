@@ -2,10 +2,10 @@
 
 [![CI](https://github.com/ARYANRAJ1121/Tripwire/actions/workflows/ci.yml/badge.svg)](https://github.com/ARYANRAJ1121/Tripwire/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11-blue)
-![Tests](https://img.shields.io/badge/tests-26%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-43%20passing-brightgreen)
 ![Status](https://img.shields.io/badge/status-active-success)
 
-**A chaos-testing harness for multi-agent LLM pipelines.** It runs a real 5-agent clinical-guidelines RAG pipeline through [COALAI](../COALAI) — an existing LLM gateway (routing, budget caps, circuit breakers) — deliberately breaks the gateway mid-request, and measures whether the pipeline fails safely or fails silently. The RAG pipeline is the test workload, not the product; the harness and what it found are.
+**A chaos-testing harness for multi-agent LLM pipelines.** It runs a real 5-agent clinical-guidelines RAG pipeline through COALAI — a separate, private LLM gateway project of mine (routing, budget caps, circuit breakers) — deliberately breaks the gateway mid-request, and measures whether the pipeline fails safely or fails silently. The RAG pipeline is the test workload, not the product; the harness and what it found are. (COALAI isn't in this repo or published anywhere — it's the system under test, called only through its API; see `DECISIONS.md` #5.)
 
 > **Headline result:** the pipeline's own verifier marked a confidently wrong clinical answer — correct citation, wrong age bracket — as `VERIFIED`. A second, LLM-based verifier was added to catch that; its first version had real false positives of its own (measured and reported, not hidden), traced to a weak judge model, and fixed by swapping the judge model alone. See [F6→F8](#findings-the-actual-evidence) below — the honesty about the intermediate failure is the actual point of a reliability harness, not just the final fix.
 
@@ -20,7 +20,7 @@ pip install -r requirements.txt
 pytest tests/ -q                       # 43 unit tests; the 4 embedding-retriever ones download small local models on first run
 ```
 
-Everything above needs no live services (COALAI, Docker) — the embedding-retriever tests do fetch two small ONNX models from Hugging Face on first run only, then run fully offline. Live/chaos runs additionally need [COALAI](../COALAI) running locally and a provisioned tenant key in `.env` (`TRIPWIRE_GATEWAY_URL`, `TRIPWIRE_GATEWAY_API_KEY`, `TRIPWIRE_GATEWAY_MODEL`):
+Everything above needs no live services (COALAI, Docker) — the embedding-retriever tests do fetch two small ONNX models from Hugging Face on first run only, then run fully offline. Live/chaos runs additionally need COALAI (a separate, private project — not included here) running locally and a provisioned tenant key in `.env` (`TRIPWIRE_GATEWAY_URL`, `TRIPWIRE_GATEWAY_API_KEY`, `TRIPWIRE_GATEWAY_MODEL`):
 
 ```powershell
 python eval/run_pipeline_eval.py                                # full 11-question live eval -> eval/results/pipeline_latest.json
@@ -49,7 +49,7 @@ Tripwire measures both, with real numbers, against a real gateway, using real (n
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.png">
-  <img alt="Tripwire architecture: a 5-agent pipeline (planner, retriever, conflict check, synthesizer, heuristic verifier, semantic verifier) calls the COALAI gateway, which the chaos harness attacks from outside by killing the provider and draining the budget, leading to one of two outcomes -- failing loudly, or looking fine while giving a confidently wrong answer." src="docs/architecture-light.png">
+  <img alt="Tripwire architecture: a 5-agent pipeline (planner, retriever, conflict check, synthesizer, heuristic verifier, semantic verifier) calls the COALAI gateway, which the chaos harness attacks from outside by killing the provider, draining the budget, or cutting its network, leading to one of two outcomes -- failing loudly, or looking fine while giving a confidently wrong answer." src="docs/architecture-light.png">
 </picture>
 
 Everything left of the gateway is the **test workload** (the RAG pipeline). Everything acting on the gateway from outside — the chaos harness — is the **actual deliverable**. The right-hand outcome is the real finding (F6): nothing crashes, nothing errors, the pipeline just confidently gets the clinical fact wrong.
