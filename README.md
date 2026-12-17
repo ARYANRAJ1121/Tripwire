@@ -56,32 +56,23 @@ Tripwire measures both, with real numbers, against a real gateway, using real (n
 ## Architecture
 
 ```mermaid
-flowchart LR
-    Q["Question"] --> P["Planner<br/><sub>splits it up</sub>"]
-    P --> R["Retriever<br/><sub>BM25 / hybrid</sub>"]
-    R --> C["Conflict check<br/><sub>old vs new</sub>"]
-    C --> S["Synthesizer<br/><sub>writes answer</sub>"]
-    S --> V["Heuristic verifier<br/><sub>checks format</sub>"]
+flowchart TD
+    Q[Question] --> P[Planner] --> R[Retriever] --> C[Conflict check] --> S[Synthesizer]
+    S --> V[Heuristic verifier]
     V -. retry if rejected .-> S
-    V --> SV["Semantic verifier<br/><sub>checks the claim</sub>"]
-    SV --> O{"Outcome"}
-    O --> OK["Fails loudly<br/><sub>clear error</sub>"]
-    O --> BAD["Looks fine, wrong<br/><sub>confident bad answer</sub>"]
-
-    GW[("COALAI gateway")]
-    P -.-> GW
-    R -.-> GW
-    S -.-> GW
-    V -.-> GW
+    V --> SV[Semantic verifier]
+    S -.-> GW[("COALAI gateway")]
     SV -.-> GW
-    CH["Chaos harness"] -- "kills / drains / cuts" --> GW
+    CH[Chaos harness] -- kills / drains / cuts --> GW
+    GW --> OK[Fails loudly]
+    GW --> BAD[Looks fine, wrong]
 
     style CH fill:#ff6a52,color:#000,stroke:#ff6a52
     style OK fill:#4fd68c,color:#000,stroke:#4fd68c
     style BAD fill:#ff6161,color:#000,stroke:#ff6161
 ```
 
-Everything left of the gateway is the **test workload** (the RAG pipeline). Everything acting on the gateway from outside — the chaos harness, in orange — is the **actual deliverable**. The right-hand outcome is the real finding (F6): nothing crashes, nothing errors, the pipeline just confidently gets the clinical fact wrong.
+Only the synthesizer and the semantic verifier actually call the gateway (dashed lines) — the planner is regex, the retriever is BM25, and the heuristic verifier is a zero-LLM-cost format check, so they're not shown calling out. Everything above the gateway is the **test workload** (the RAG pipeline); the chaos harness attacking it from outside, in orange, is the **actual deliverable**. The bottom outcome is the real finding (F6): nothing crashes, nothing errors, the pipeline just confidently gets the clinical fact wrong.
 
 ## Skills demonstrated
 
