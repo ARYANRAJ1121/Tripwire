@@ -10,9 +10,9 @@
 ![Status](https://img.shields.io/badge/status-active-success)
 ![License](https://img.shields.io/badge/license-none%20published-lightgrey)
 
-<img src="docs/screenshots/site-demo.gif" alt="Tripwire site walkthrough: the fire-drill hook, the relay-race pipeline explainer, pulling a real recorded alarm, then guessing (and getting wrong) which answer the verifier should have rejected." width="100%">
+<img src="docs/screenshots/terminal-demo.gif" alt="Terminal recording: pip install -r requirements.txt, then pytest tests/ -q, ending in 43 passed in 6.96s." width="100%">
 
-<sub>Recorded from <a href="site/README.md"><code>site/</code></a>, a plain-language walkthrough of the findings below, built around real recorded data, not a live demo. No build step: <code>python -m http.server</code> from <code>site/</code>.</sub>
+<sub>The actual test suite, actually passing. (There's also a <a href="site/README.md">plain-language walkthrough site</a> in <code>site/</code>, for a non-technical read of the findings below.)</sub>
 
 </div>
 
@@ -22,18 +22,7 @@ It runs a real 5-agent clinical-guidelines RAG pipeline through COALAI, a separa
 
 The RAG pipeline is the test workload, not the product. The harness, and what it found, is the point. COALAI itself isn't in this repo; it's the system under test, called only through its API (`DECISIONS.md` #5).
 
-<table>
-<tr>
-<td width="62%" valign="top">
-
 > **Headline result:** the pipeline's own verifier marked a confidently wrong clinical answer `VERIFIED` — right citation, wrong age bracket. A second, LLM-based verifier was added to catch exactly that. Its first version had real false positives of its own, measured and reported rather than hidden, traced to a weak judge model and fixed by swapping that model alone. Full story: [F6 → F8](#findings-the-actual-evidence). The honesty about the intermediate failure is the actual point of a reliability harness, not just the final fix.
-
-</td>
-<td width="38%">
-<img src="docs/screenshots/site-spot-reveal.jpg" alt="A cracked green-to-red seal next to the text 'heuristic verifier: VERIFIED', showing the verifier approved the wrong answer above.">
-</td>
-</tr>
-</table>
 
 Multi-agent pipelines fan out several LLM calls per request. Two different things can go wrong, and most projects only test for one of them:
 
