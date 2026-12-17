@@ -4,14 +4,22 @@
 ![Python](https://img.shields.io/badge/python-3.11-blue)
 ![Tests](https://img.shields.io/badge/tests-43%20passing-brightgreen)
 ![Status](https://img.shields.io/badge/status-active-success)
+![License](https://img.shields.io/badge/license-none%20published-lightgrey)
 
 **A chaos-testing harness for multi-agent LLM pipelines.** It runs a real 5-agent clinical-guidelines RAG pipeline through COALAI — a separate, private LLM gateway project of mine (routing, budget caps, circuit breakers) — deliberately breaks the gateway mid-request, and measures whether the pipeline fails safely or fails silently. The RAG pipeline is the test workload, not the product; the harness and what it found are. (COALAI isn't in this repo or published anywhere — it's the system under test, called only through its API; see `DECISIONS.md` #5.)
 
 > **Headline result:** the pipeline's own verifier marked a confidently wrong clinical answer — correct citation, wrong age bracket — as `VERIFIED`. A second, LLM-based verifier was added to catch that; its first version had real false positives of its own (measured and reported, not hidden), traced to a weak judge model, and fixed by swapping the judge model alone. See [F6→F8](#findings-the-actual-evidence) below — the honesty about the intermediate failure is the actual point of a reliability harness, not just the final fix.
 
+<p align="center">
+  <img src="docs/screenshots/site-hero.jpg" alt="Tripwire site hero: 'This is a fire drill. For AI.' over a 3D corridor animation with a glowing tripwire line." width="48%">
+  <img src="docs/screenshots/site-spot-reveal.jpg" alt="The site's 'spot the wrong answer' reveal: a cracked green-to-red seal next to the text VERIFIED, showing the verifier approved a wrong answer." width="48%">
+</p>
+
+<p align="center"><em>From <code>site/</code> in this repo: a plain-language walkthrough of the same findings below, built around a real recorded fault replay and the actual wrong-answer example. No build step, runs locally with <code>python -m http.server</code> from <code>site/</code> — see <a href="site/README.md"><code>site/README.md</code></a>.</em></p>
+
 ## Contents
 
-[Quickstart](#quickstart) · [Problem](#problem) · [Architecture](#architecture) · [Skills demonstrated](#skills-demonstrated) · [What's actually built](#whats-actually-built) · [What's not built](#whats-not-built-scoped-out-not-forgotten) · [Findings](#findings-the-actual-evidence) · [Repo layout](#repo-layout)
+[Quickstart](#quickstart) · [Problem](#problem) · [Architecture](#architecture) · [Skills demonstrated](#skills-demonstrated) · [What's actually built](#whats-actually-built) · [What's not built](#whats-not-built-scoped-out-not-forgotten) · [Findings](#findings-the-actual-evidence) · [Repo layout](#repo-layout) · [License](#license)
 
 ## Quickstart
 
@@ -47,12 +55,33 @@ Tripwire measures both, with real numbers, against a real gateway, using real (n
 
 ## Architecture
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.png">
-  <img alt="Tripwire architecture: a 5-agent pipeline (planner, retriever, conflict check, synthesizer, heuristic verifier, semantic verifier) calls the COALAI gateway, which the chaos harness attacks from outside by killing the provider, draining the budget, or cutting its network, leading to one of two outcomes -- failing loudly, or looking fine while giving a confidently wrong answer." src="docs/architecture-light.png">
-</picture>
+```mermaid
+flowchart LR
+    Q["Question"] --> P["Planner<br/><sub>splits it up</sub>"]
+    P --> R["Retriever<br/><sub>BM25 / hybrid</sub>"]
+    R --> C["Conflict check<br/><sub>old vs new</sub>"]
+    C --> S["Synthesizer<br/><sub>writes answer</sub>"]
+    S --> V["Heuristic verifier<br/><sub>checks format</sub>"]
+    V -. retry if rejected .-> S
+    V --> SV["Semantic verifier<br/><sub>checks the claim</sub>"]
+    SV --> O{"Outcome"}
+    O --> OK["Fails loudly<br/><sub>clear error</sub>"]
+    O --> BAD["Looks fine, wrong<br/><sub>confident bad answer</sub>"]
 
-Everything left of the gateway is the **test workload** (the RAG pipeline). Everything acting on the gateway from outside — the chaos harness — is the **actual deliverable**. The right-hand outcome is the real finding (F6): nothing crashes, nothing errors, the pipeline just confidently gets the clinical fact wrong.
+    GW[("COALAI gateway")]
+    P -.-> GW
+    R -.-> GW
+    S -.-> GW
+    V -.-> GW
+    SV -.-> GW
+    CH["Chaos harness"] -- "kills / drains / cuts" --> GW
+
+    style CH fill:#ff6a52,color:#000,stroke:#ff6a52
+    style OK fill:#4fd68c,color:#000,stroke:#4fd68c
+    style BAD fill:#ff6161,color:#000,stroke:#ff6161
+```
+
+Everything left of the gateway is the **test workload** (the RAG pipeline). Everything acting on the gateway from outside — the chaos harness, in orange — is the **actual deliverable**. The right-hand outcome is the real finding (F6): nothing crashes, nothing errors, the pipeline just confidently gets the clinical fact wrong.
 
 ## Skills demonstrated
 
@@ -71,7 +100,7 @@ Everything left of the gateway is the **test workload** (the RAG pipeline). Ever
 
 **The pipeline under test** (`src/tripwire/`): Planner → Retriever → Conflict/staleness check → Synthesizer → Verifier, with one bounded self-correction retry.
 - Planner: heuristic (regex), not an LLM call — splits comparison-style queries into sub-questions.
-- Retriever: BM25 lexical search (`rank_bm25`) over a 9-document corpus (7 synthetic, clearly labeled as such; 2 real USPSTF-sourced documents with `source_url` provenance) — the pipeline's default. An embedding + cross-encoder reranker alternative (`HybridRetriever`, `src/tripwire/embedding_retriever.py`) exists and was measured against BM25, not assumed better: tied at recall@3 (what the pipeline actually uses), a modest real gain at recall@1. Not wired in as the default since the measured gain doesn't show up at the k in use — see F9.
+- Retriever: BM25 lexical search (`rank_bm25`) over an 8-document corpus (6 synthetic, clearly labeled as such; 2 real USPSTF-sourced documents with `source_url` provenance) — the pipeline's default. An embedding + cross-encoder reranker alternative (`HybridRetriever`, `src/tripwire/embedding_retriever.py`) exists and was measured against BM25, not assumed better: tied at recall@3 (what the pipeline actually uses), a modest real gain at recall@1. Not wired in as the default since the measured gain doesn't show up at the k in use — see F9.
 - Conflict check: deterministic, metadata-based (`supersedes`/`superseded_by` frontmatter) — flags when retrieval pulls both a guideline and the version it replaced.
 - Synthesizer: drafts a cited answer via COALAI; gets the rejection reason fed back on retry.
 - Verifier: heuristic, zero-LLM-cost — checks for fabricated citations, bare-citation non-answers, and that surfaced conflicts are actually addressed. **Cannot** check whether a citation's content actually supports the specific claim.
@@ -117,6 +146,9 @@ Python, `httpx`, `rank_bm25`, `pytest`, `pyyaml`. COALAI (FastAPI/Postgres/Redis
 
 ## Repo layout
 
+<details>
+<summary>Expand file tree</summary>
+
 ```
 src/tripwire/
   agents/          planner, retriever, conflict_check, synthesizer, verifier, semantic_verifier
@@ -128,7 +160,7 @@ src/tripwire/
   trace_store.py   SQLite record of every pipeline run
   gateway_client.py  COALAI API client
   pipeline.py      wires the 5 agents + retry loop together
-data/guidelines/   9 guideline documents (7 synthetic, 2 real USPSTF-sourced)
+data/guidelines/   8 guideline documents (6 synthetic, 2 real USPSTF-sourced)
 eval/              qa_set.json, run_*_eval.py, run_retriever_comparison.py, check_regression.py, results/
 scenarios/         chaos scenario YAML configs
 monitoring/        Prometheus scrape config + Grafana provisioning/dashboard
@@ -138,3 +170,9 @@ docs/findings.md   full evidence log (F1-F10)
 DECISIONS.md       running decision log with reasoning for every nontrivial call
 OPEN_QUESTIONS.md  what's still unresolved
 ```
+
+</details>
+
+## License
+
+No license file exists in this repo, so none is granted — all rights reserved by default. This is a portfolio project, not a package meant for reuse; reach out if you want to discuss terms.
