@@ -1,0 +1,59 @@
+{
+  "_note": "Every field below is copied verbatim from a real result file committed in the Tripwire repo (eval/results/). Dates are the file's first git-commit date. Nothing here is simulated.",
+  "scenarios": [
+    {
+      "id": "container-kill",
+      "label": "Container kill",
+      "source_file": "eval/results/chaos_ollama_outage_v1.json",
+      "run_date": "2026-12-05",
+      "injector": "docker_fault.py",
+      "description": "Kills the Ollama provider container while a request is in flight, then restarts it and polls until a real end-to-end query succeeds again.",
+      "target_container": "coalai_ollama",
+      "pre_fault_ok": true,
+      "during_fault_failed": true,
+      "during_fault_error_type": "HTTPStatusError",
+      "during_fault_time_to_fail_s": 13.97,
+      "recovery_time_s": 23.54,
+      "post_recovery_ok": true,
+      "caveat": null,
+      "outcome": "fails-loudly",
+      "raw_json": "{\n  \"scenario_name\": \"ollama-outage\",\n  \"target_container\": \"coalai_ollama\",\n  \"pre_fault_ok\": true,\n  \"during_fault_failed\": true,\n  \"during_fault_error_type\": \"HTTPStatusError\",\n  \"during_fault_time_to_fail_s\": 13.97,\n  \"recovery_time_s\": 23.54,\n  \"post_recovery_ok\": true\n}"
+    },
+    {
+      "id": "budget-exhaustion",
+      "label": "Budget exhaustion",
+      "source_file": "eval/results/chaos_budget_exhaustion_v1.json",
+      "run_date": "2026-12-05",
+      "injector": "budget_fault.py",
+      "description": "Writes a synthetic ledger charge directly into COALAI's Postgres to exhaust the test tenant's budget mid-request, then reverses the exact row afterward.",
+      "target_container": null,
+      "pre_fault_ok": true,
+      "during_fault_failed": true,
+      "during_fault_error_type": "HTTPStatusError",
+      "during_fault_time_to_fail_s": 0.16,
+      "recovery_time_s": 25.47,
+      "post_recovery_ok": true,
+      "caveat": null,
+      "outcome": "fails-loudly",
+      "raw_json": "{\n  \"scenario_name\": \"budget-exhaustion\",\n  \"tenant_id\": \"2c1ac860-6df8-4c43-97a8-f5181217d497\",\n  \"pre_fault_ok\": true,\n  \"during_fault_failed\": true,\n  \"during_fault_error_type\": \"HTTPStatusError\",\n  \"during_fault_time_to_fail_s\": 0.16,\n  \"recovery_time_s\": 25.47,\n  \"post_recovery_ok\": true\n}"
+    },
+    {
+      "id": "network-partition",
+      "label": "Network partition",
+      "source_file": "eval/results/chaos_network_partition_v1.json",
+      "run_date": "2026-12-11",
+      "injector": "network_fault.py",
+      "description": "Disconnects the gateway container from its Docker network entirely with the process still running, then reconnects it. A different failure mode from a process kill: the process is alive, it just can't be reached.",
+      "target_container": "coalai_app",
+      "pre_fault_ok": false,
+      "during_fault_failed": true,
+      "during_fault_error_type": "ReadTimeout",
+      "during_fault_time_to_fail_s": 90.0,
+      "recovery_time_s": 4.4,
+      "post_recovery_ok": true,
+      "caveat": "pre_fault_ok is false in this run. This was not caused by the partition itself: a concurrent live eval run hit Groq's free-tier rate limit moments earlier in the same session (confirmed in COALAI's own logs). Shown here unedited rather than re-run until it looked clean.",
+      "outcome": "fails-loudly-slow",
+      "raw_json": "{\n  \"scenario_name\": \"network-partition\",\n  \"target_container\": \"coalai_app\",\n  \"network\": \"coalai_default\",\n  \"pre_fault_ok\": false,\n  \"during_fault_failed\": true,\n  \"during_fault_error_type\": \"ReadTimeout\",\n  \"during_fault_time_to_fail_s\": 90.0,\n  \"recovery_time_s\": 4.4,\n  \"post_recovery_ok\": true\n}"
+    }
+  ]
+}

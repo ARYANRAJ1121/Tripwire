@@ -1,0 +1,7 @@
+Inter (by Rasmus Andersson) and JetBrains Mono (by JetBrains) are both licensed
+under the SIL Open Font License, version 1.1, which permits bundling and
+self-hosting. Full license text: https://openfontlicense.org
+
+These two files (Inter-Variable.woff2, JetBrainsMono-Variable.woff2) were
+downloaded from Google Fonts' own distribution of each typeface and are
+self-hosted here so the site loads no third-party font CDN at runtime.

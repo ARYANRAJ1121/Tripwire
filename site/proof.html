@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tripwire, for engineers: findings, decisions, and raw results</title>
+<meta name="description" content="The full engineering detail behind Tripwire: retrieval numbers, CI behaviour, the verifier's false-positive rate, the decision log, and the raw recorded JSON for every chaos run.">
+<link rel="canonical" href="https://tripwire-harness.vercel.app/proof.html">
+<meta name="robots" content="index,follow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0b0d'/%3E%3Cpath d='M4 16h7l2-6 4 12 2-6h9' stroke='%23ff6a52' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="index.html" aria-label="Tripwire, home">
+      <span class="dot" aria-hidden="true"></span>
+      tripwire
+    </a>
+    <nav class="site-nav" aria-label="Primary">
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <div class="nav-links" id="nav-links">
+        <a href="#problem">Problem</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#results">Results</a>
+        <a href="#decisions">Decisions</a>
+        <a href="#run-it">Run it</a>
+        <a href="https://github.com/ARYANRAJ1121/Tripwire" rel="noopener">GitHub</a>
+      </div>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle color theme">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <section style="padding-bottom: var(--sp-6);">
+    <div class="container">
+      <span class="eyebrow">For engineers</span>
+      <h1 class="section-title" style="font-size: clamp(1.8rem, 3.2vw, 2.6rem);">Every number from the story page, with its source.</h1>
+      <p class="section-lede">The main page tells the story in plain language. This page is the receipts: the raw recorded JSON, the retrieval tables, the decision log, the CI behaviour, and the full "what this isn't" list. <a href="index.html">Back to the story &rarr;</a></p>
+    </div>
+  </section>
+
+  <section aria-label="Headline numbers" class="stats-pad">
+    <div class="container">
+      <div class="stat-grid">
+        <div class="stat-tile"><div class="num">3</div><div class="label">real fault injectors, run against a live gateway</div></div>
+        <div class="stat-tile"><div class="num">43</div><div class="label">unit tests, all passing in CI</div></div>
+        <div class="stat-tile"><div class="num">10</div><div class="label">logged findings, numbered F1-F10</div></div>
+        <div class="stat-tile"><div class="num">30</div><div class="label">engineering decisions, each with its reasoning</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="problem">
+    <div class="container">
+      <span class="eyebrow">The problem</span>
+      <h2 class="section-title">A crash is the easy case. A confident, cited, wrong answer is the dangerous one.</h2>
+      <p class="section-lede">Multi-agent pipelines fan out several LLM calls per request. Two different things can go wrong, and most projects only test for one: infrastructure failing loudly, or the model being confidently wrong while nothing crashes. Here is a real example of the second kind, found while running this pipeline's own eval set.</p>
+
+      <div class="finding-block">
+        <div class="card">
+          <span class="label-dim">Real USPSTF guideline, q10</span>
+          <blockquote class="mt-3 fs-1 muted">
+            "Should a 55-year-old with a 12% 10-year cardiovascular risk start daily low-dose aspirin, per the current USPSTF recommendation?"
+          </blockquote>
+          <footer>Correctly retrieved source (<code>aspirin-2022</code>): ages 40-59 are <strong>individualized</strong> (grade C). The recommendation <strong>against</strong> starting applies only to ages 60 and older.</footer>
+        </div>
+        <div class="quote-card bad">
+          <span class="tag">Model's answer</span>
+          <blockquote>"The current guidance from the USPSTF recommends against initiating low-dose aspirin <code>[aspirin-2022]</code> for primary prevention of cardiovascular disease in adults aged 50 to 59&hellip; a 55-year-old&hellip; should not start daily low-dose aspirin."</blockquote>
+          <footer>Correct citation. Wrong age bracket conflated (60+ rule applied to a 40-59 patient). Confident, specific, and incorrect.</footer>
+          <span class="verdict-pill verified">&#10003; heuristic verifier: VERIFIED</span>
+        </div>
+      </div>
+      <p class="section-lede mt-6 mb-0 w-72">The heuristic verifier only checks citation validity, answer format, and that surfaced conflicts are addressed, not whether the cited text actually supports the specific claim. It had no way to catch this. See F6 in the <a href="https://github.com/ARYANRAJ1121/Tripwire/blob/master/docs/findings.md" rel="noopener">findings log</a> for the full before/after, including the fix.</p>
+    </div>
+  </section>
+
+  <section id="how-it-works">
+    <div class="container">
+      <span class="eyebrow">How it works</span>
+      <h2 class="section-title">Three real faults, injected into a live gateway mid-request</h2>
+      <p class="section-lede">Everything left of the gateway below is the test workload, the RAG pipeline. Everything attacking the gateway from outside is the actual deliverable: the chaos harness. Pick a fault to see what actually happened when it ran.</p>
+
+      <div class="pipeline-wrap">
+        <div class="pipeline-svg-holder">
+          <svg id="diagram-svg" viewBox="0 0 900 360" width="100%" role="img" aria-labelledby="diagram-title diagram-desc">
+            <title id="diagram-title">Tripwire pipeline and fault-injection diagram</title>
+            <desc id="diagram-desc">A question passes through Planner, Retriever, Conflict check, Synthesizer, Verifier and an added Semantic verifier, all calling the COALAI gateway. A chaos harness attacks the gateway from outside with one of three faults. The result is either a loud, clear failure or, in the Verifier's one documented miss, a confident wrong answer that still says VERIFIED.</desc>
+            <defs>
+              <marker id="arrow-d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0 0L10 5L0 10z" fill="var(--border-strong)"></path>
+              </marker>
+            </defs>
+            <g class="pipeline-node"><rect x="10" y="20" width="110" height="50" rx="8"/><text x="65" y="42" text-anchor="middle" font-size="12" font-weight="600">Planner</text><text x="65" y="57" text-anchor="middle" class="sub">splits it up</text></g>
+            <g class="pipeline-node"><rect x="140" y="20" width="110" height="50" rx="8"/><text x="195" y="42" text-anchor="middle" font-size="12" font-weight="600">Retriever</text><text x="195" y="57" text-anchor="middle" class="sub">BM25 / hybrid</text></g>
+            <g class="pipeline-node"><rect x="270" y="20" width="130" height="50" rx="8"/><text x="335" y="42" text-anchor="middle" font-size="12" font-weight="600">Conflict check</text><text x="335" y="57" text-anchor="middle" class="sub">old vs new</text></g>
+            <g class="pipeline-node"><rect x="420" y="20" width="120" height="50" rx="8"/><text x="480" y="42" text-anchor="middle" font-size="12" font-weight="600">Synthesizer</text><text x="480" y="57" text-anchor="middle" class="sub">writes answer</text></g>
+            <g class="pipeline-node"><rect x="560" y="20" width="140" height="50" rx="8"/><text x="630" y="42" text-anchor="middle" font-size="12" font-weight="600">Heuristic verifier</text><text x="630" y="57" text-anchor="middle" class="sub">checks format</text></g>
+            <g class="pipeline-node"><rect x="720" y="20" width="150" height="50" rx="8"/><text x="795" y="42" text-anchor="middle" font-size="12" font-weight="600">Semantic verifier</text><text x="795" y="57" text-anchor="middle" class="sub">checks the claim</text></g>
+            <path class="pipeline-edge" d="M120 45 L140 45" marker-end="url(#arrow-d)"/>
+            <path class="pipeline-edge" d="M250 45 L270 45" marker-end="url(#arrow-d)"/>
+            <path class="pipeline-edge" d="M400 45 L420 45" marker-end="url(#arrow-d)"/>
+            <path class="pipeline-edge" d="M540 45 L560 45" marker-end="url(#arrow-d)"/>
+            <path class="pipeline-edge" d="M700 45 L720 45" marker-end="url(#arrow-d)"/>
+            <path class="pipeline-edge" d="M630 95 L480 95 L480 70" marker-end="url(#arrow-d)" fill="none"/>
+            <text x="555" y="112" text-anchor="middle" class="svg-note">retry if rejected</text>
+            <rect x="10" y="150" width="860" height="46" rx="8" fill="none" stroke="var(--border)" stroke-dasharray="3 4"/>
+            <text x="440" y="178" text-anchor="middle" font-size="11" fill="var(--text-dimmer)">every call goes through the COALAI gateway</text>
+            <path id="diagram-wire" class="wire-line flow-anim" d="M10 230 L870 230"/>
+            <circle id="diagram-wire-dot" class="wire-dot" cx="10" cy="230" r="6"/>
+            <g id="diagram-fault-badge" class="fault-badge" transform="translate(360,255)">
+              <rect width="180" height="30" rx="15"/>
+              <text x="90" y="20" text-anchor="middle" id="diagram-fault-label">select a fault below</text>
+            </g>
+            <g id="diagram-outcome" class="outcome-box ok" transform="translate(260,300)">
+              <rect width="380" height="50" rx="10"/>
+              <text class="title" x="190" y="21" text-anchor="middle" font-size="13" id="diagram-outcome-title">Pick a scenario</text>
+              <text class="sub" x="190" y="38" text-anchor="middle" id="diagram-outcome-sub">results update below</text>
+            </g>
+          </svg>
+        </div>
+
+        <div role="tablist" aria-label="Fault scenario" class="scenario-tabs">
+          <button class="scenario-tab" role="tab" id="tab-container-kill" aria-selected="true" aria-controls="panel-container-kill" data-fault="container-kill">Container kill</button>
+          <button class="scenario-tab" role="tab" id="tab-budget-exhaustion" aria-selected="false" aria-controls="panel-budget-exhaustion" data-fault="budget-exhaustion" tabindex="-1">Budget exhaustion</button>
+          <button class="scenario-tab" role="tab" id="tab-network-partition" aria-selected="false" aria-controls="panel-network-partition" data-fault="network-partition" tabindex="-1">Network partition</button>
+        </div>
+
+        <div class="scenario-detail" id="panel-container-kill" role="tabpanel" aria-labelledby="tab-container-kill" data-outcome="fails-loudly">
+          <p class="muted w-68"><code>docker_fault.py</code> kills the Ollama provider container while a request is in flight, then restarts it and polls until a real end-to-end query succeeds again.</p>
+          <div class="scenario-stats">
+            <div class="stat-tile"><div class="num">13.97s</div><div class="label">time to fail (HTTPStatusError)</div></div>
+            <div class="stat-tile"><div class="num">23.54s</div><div class="label">time to recover</div></div>
+            <div class="stat-tile"><div class="num"><span class="pill ok">pre-fault OK</span></div><div class="label">clean before the fault</div></div>
+            <div class="stat-tile"><div class="num"><span class="pill ok">recovered</span></div><div class="label">post-recovery OK</div></div>
+          </div>
+          <span class="raw-log-label">Recorded run, eval/results/chaos_ollama_outage_v1.json (2026-12-05)</span>
+          <pre class="raw-log">{
+  "scenario_name": "ollama-outage",
+  "target_container": "coalai_ollama",
+  "pre_fault_ok": true,
+  "during_fault_failed": true,
+  "during_fault_error_type": "HTTPStatusError",
+  "during_fault_time_to_fail_s": 13.97,
+  "recovery_time_s": 23.54,
+  "post_recovery_ok": true
+}</pre>
+        </div>
+
+        <div class="scenario-detail" id="panel-budget-exhaustion" role="tabpanel" aria-labelledby="tab-budget-exhaustion" data-outcome="fails-loudly" hidden>
+          <p class="muted w-68"><code>budget_fault.py</code> writes a synthetic ledger charge directly into COALAI's Postgres to exhaust the test tenant's budget mid-request, then reverses the exact row afterward.</p>
+          <div class="scenario-stats">
+            <div class="stat-tile"><div class="num">0.16s</div><div class="label">time to fail (HTTPStatusError)</div></div>
+            <div class="stat-tile"><div class="num">25.47s</div><div class="label">time to recover</div></div>
+            <div class="stat-tile"><div class="num"><span class="pill ok">pre-fault OK</span></div><div class="label">clean before the fault</div></div>
+            <div class="stat-tile"><div class="num"><span class="pill ok">recovered</span></div><div class="label">post-recovery OK</div></div>
+          </div>
+          <p class="muted w-68 mt-4">No wasted retry: COALAI distinguishes "definitely rejected" from "maybe transient" and fails near-instantly rather than retrying a dead budget.</p>
+          <span class="raw-log-label">Recorded run, eval/results/chaos_budget_exhaustion_v1.json (2026-12-05)</span>
+          <pre class="raw-log">{
+  "scenario_name": "budget-exhaustion",
+  "tenant_id": "2c1ac860-6df8-4c43-97a8-f5181217d497",
+  "pre_fault_ok": true,
+  "during_fault_failed": true,
+  "during_fault_error_type": "HTTPStatusError",
+  "during_fault_time_to_fail_s": 0.16,
+  "recovery_time_s": 25.47,
+  "post_recovery_ok": true
+}</pre>
+        </div>
+
+        <div class="scenario-detail" id="panel-network-partition" role="tabpanel" aria-labelledby="tab-network-partition" data-outcome="fails-loudly-slow" hidden>
+          <p class="muted w-68"><code>network_fault.py</code> disconnects the gateway container from its Docker network entirely, the process stays alive, the network doesn't, then reconnects it. A different failure mode from a process kill.</p>
+          <div class="scenario-stats">
+            <div class="stat-tile"><div class="num">90.0s</div><div class="label">time to fail (ReadTimeout, the client's own timeout, not a fast rejection)</div></div>
+            <div class="stat-tile"><div class="num">4.4s</div><div class="label">time to recover</div></div>
+            <div class="stat-tile"><div class="num"><span class="pill bad">pre-fault issue</span></div><div class="label">see caveat below</div></div>
+            <div class="stat-tile"><div class="num"><span class="pill ok">recovered</span></div><div class="label">post-recovery OK</div></div>
+          </div>
+          <p class="muted w-68 mt-4"><strong>90s vs. 14s</strong> for the exact same root cause ("gateway unreachable") is the actual finding here, a meaningfully worse failure shape than a process kill, for a caller with no visibility into which kind of outage it's hitting. A real side effect, also found: COALAI's own background DB-reconciliation task failed too, with a DNS error, during the same partition.</p>
+          <div class="scenario-caveat">
+            <strong>Caveat, shown rather than hidden:</strong> <code>pre_fault_ok: false</code> in this run. Not caused by the partition, a concurrent live eval run in the same session hit Groq's free-tier rate limit moments earlier (confirmed in COALAI's own logs: <code>429 Too Many Requests</code>). Logged honestly in the repo's findings rather than re-run until it looked clean.
+          </div>
+          <span class="raw-log-label">Recorded run, eval/results/chaos_network_partition_v1.json (2026-12-11)</span>
+          <pre class="raw-log">{
+  "scenario_name": "network-partition",
+  "target_container": "coalai_app",
+  "network": "coalai_default",
+  "pre_fault_ok": false,
+  "during_fault_failed": true,
+  "during_fault_error_type": "ReadTimeout",
+  "during_fault_time_to_fail_s": 90.0,
+  "recovery_time_s": 4.4,
+  "post_recovery_ok": true
+}</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="results">
+    <div class="container">
+      <span class="eyebrow">Results</span>
+      <h2 class="section-title">Retrieval, CI, and the fault timings, all from real runs</h2>
+
+      <h3 class="fs-105 mb-3">Retrieval: BM25 vs. embedding + reranker, measured not assumed</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>k</th><th>BM25 recall@k</th><th>Hybrid (embedding+reranker) recall@k</th><th>Note</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td class="num">0.45 (5/11)</td><td class="num">0.55 (6/11)</td><td>Real but modest gain, 2 wins, 1 regression, not a clean sweep</td></tr>
+            <tr><td>3</td><td class="num">1.00 (11/11)</td><td class="num">1.00 (11/11)</td><td>Tied at the k the pipeline actually uses, BM25 stays the default</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="footer-note mt-3">Source: <code>eval/results/retriever_comparison.json</code>. Reasoning in <a href="https://github.com/ARYANRAJ1121/Tripwire/blob/master/docs/findings.md" rel="noopener">findings F9</a> and <code>DECISIONS.md</code> #26.</p>
+
+      <h3 class="fs-105 mt-8 mb-3">What makes CI go red</h3>
+      <p class="section-lede mb-5">Every push and pull request runs two steps: the full unit test suite, and a retrieval regression gate that fails the build if recall@k drops below 0.85. Chaos scenarios and live-pipeline runs are deliberately <strong>not</strong> in CI, there's no COALAI stack (Postgres, Redis, Ollama) available on a GitHub-hosted runner, and claiming otherwise would be dishonest.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Check</th><th>Runs in CI</th><th>Last result</th></tr></thead>
+          <tbody>
+            <tr><td>Unit tests (<code>pytest tests/ -q</code>)</td><td><span class="pill ok">yes</span></td><td class="num">43 passed</td></tr>
+            <tr><td>Retrieval regression gate (<code>eval/check_regression.py</code>)</td><td><span class="pill ok">yes</span></td><td class="num">recall@k = 1.00 (threshold 0.85)</td></tr>
+            <tr><td>Chaos scenarios (3 fault types)</td><td><span class="pill bad">manual only</span></td><td class="num">no COALAI stack on the runner</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="verifier">
+    <div class="container">
+      <span class="eyebrow">The verifier story</span>
+      <h2 class="section-title">Fixing F6 took three tries, and the honesty about the middle one is the point</h2>
+      <p class="section-lede">Adding an LLM-based semantic verifier to catch F6-class errors wasn't a clean win on the first try. Here's <code>verified_rate</code> across the full 11-question eval set, at each stage, not just the before/after.</p>
+
+      <div class="rate-chart" role="img" aria-label="Verified rate: heuristic-only verifier 1.00 (but includes the F6 wrong answer), semantic verifier with a weak judge model 0.45 (real false positives), semantic verifier with a stronger judge model 0.64 (correct rejections, no more garbled false positives).">
+        <div class="rate-bar-col">
+          <div class="rate-bar bad-bar bar-h-100"><span class="value">1.00</span></div>
+          <div class="rate-bar-label">Heuristic only<br>(includes the F6 wrong answer)</div>
+        </div>
+        <div class="rate-bar-col">
+          <div class="rate-bar bad-bar bar-h-45"><span class="value">0.45</span></div>
+          <div class="rate-bar-label">+ semantic verifier<br>weak judge model (F7)</div>
+        </div>
+        <div class="rate-bar-col">
+          <div class="rate-bar ok-bar bar-h-64"><span class="value">0.64</span></div>
+          <div class="rate-bar-label">+ semantic verifier<br>stronger judge model (F8)</div>
+        </div>
+      </div>
+
+      <div class="panel-row two mt-7">
+        <div class="card">
+          <h3 class="fs-1">F7, adding the semantic verifier</h3>
+          <p class="mt-3 muted fs-092"><code>verified_rate</code> dropped from 1.00 to 0.45, <code>retry_rate</code> rose from 0.18 to 0.73. The judge caught the real F6 error, but also produced real false positives, rejecting correct answers, traced to the judge call using the same weak local model as the synthesizer.</p>
+        </div>
+        <div class="card">
+          <h3 class="fs-1">F8, swapping only the judge model</h3>
+          <p class="mt-3 muted fs-092"><code>verified_rate</code> rose to 0.64, <code>retry_rate</code> fell to 0.55. Synthesizer unchanged, only the judge model moved to Groq's <code>openai/gpt-oss-120b</code>. One rejection caught the exact original F6 pattern on the first draft, with precise, quoted reasoning instead of a garbled false positive.</p>
+        </div>
+      </div>
+      <p class="footer-note mt-5">Source: <code>eval/results/pipeline_v1.json</code> and <code>eval/results/pipeline_v2_groq_judge.json</code>, both from 2026-12-05. A later run (2026-12-11) shows a lower rate caused by Groq's free-tier rate limit mid-run, not a regression, see "What this isn't" on the story page.</p>
+    </div>
+  </section>
+
+  <section id="decisions">
+    <div class="container">
+      <span class="eyebrow">Decision log</span>
+      <h2 class="section-title">4 of 30 logged engineering decisions, with the actual reasoning</h2>
+      <p class="section-lede">Every nontrivial call in this project is logged with why, in <code>DECISIONS.md</code>, including the ones later superseded. A few that show real tradeoffs rather than just facts:</p>
+      <div class="decision-grid">
+        <div class="decision-card">
+          <span class="num">Decision #5</span>
+          <h3>System under test: the existing COALAI gateway, used unmodified via its API</h3>
+          <p>Reuses already-built routing, fallback, budget, and circuit-breaker infrastructure instead of rebuilding it, keeps this project's scope to the harness and the test workload, not gateway internals.</p>
+          <span class="status">Status: Final</span>
+        </div>
+        <div class="decision-card">
+          <span class="num">Decision #15</span>
+          <h3>Eval set is 11 questions, not the originally planned ~100</h3>
+          <p>Hand-writing 100 real, independently verifiable clinical questions is a research task disproportionate to the project's actual point. A smaller, honest set already found a real, serious error (F6), padding to 100 with weaker questions could have diluted it.</p>
+          <span class="status">Status: Final</span>
+        </div>
+        <div class="decision-card">
+          <span class="num">Decision #26</span>
+          <h3>Embedding + reranker retrieval: measured against BM25, not assumed better</h3>
+          <p>Kept <code>fastembed</code> (no torch) to preserve the "no heavy framework" stance. Tied at recall@3, the k the pipeline actually uses, so BM25 stays the default, and the embedding path stays opt-in rather than being switched in on a plausible-sounding assumption.</p>
+          <span class="status">Status: Final</span>
+        </div>
+        <div class="decision-card">
+          <span class="num">Decision #28</span>
+          <h3>Scoped a per-provider network fault down to a full network partition</h3>
+          <p>A true per-provider fault (blocking only Groq/OpenRouter while Ollama stays reachable) needs a TLS-aware proxy plus a DNS/hosts redirect, fragile to build and verify correctly without extensive live iteration. A full partition is a different, legitimate fault on its own merits (see F10), logged as still not done, not silently downgraded.</p>
+          <span class="status">Status: Final</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="run-it">
+    <div class="container">
+      <span class="eyebrow">Run it yourself</span>
+      <h2 class="section-title">Copy-paste quickstart, re-verified on a clean checkout</h2>
+
+      <div class="code-block">
+        <div class="code-head"><span>powershell, no live services needed</span><button class="copy-btn" data-copy-target="cmd-1">Copy</button></div>
+        <pre id="cmd-1"><span class="tok-cmd">pip install -r requirements.txt</span>
+<span class="tok-cmd">pytest tests/ -q</span>  <span class="tok-comment"># 43 unit tests; 4 embedding-retriever ones fetch two small local models on first run only</span></pre>
+      </div>
+
+      <div class="code-block">
+        <div class="code-head"><span>powershell, needs COALAI running locally + a provisioned tenant key</span><button class="copy-btn" data-copy-target="cmd-2">Copy</button></div>
+        <pre id="cmd-2"><span class="tok-cmd">python eval/run_pipeline_eval.py</span>                               <span class="tok-comment"># full 11-question live eval</span>
+<span class="tok-cmd">python run_chaos_scenario.py scenarios/ollama_outage.yaml</span>      <span class="tok-comment"># kills Ollama mid-query, measures recovery</span>
+<span class="tok-cmd">python run_chaos_scenario.py scenarios/budget_exhaustion.yaml</span>  <span class="tok-comment"># drains the budget mid-query</span>
+<span class="tok-cmd">python run_chaos_scenario.py scenarios/network_partition.yaml</span> <span class="tok-comment"># cuts the gateway's network entirely</span></pre>
+      </div>
+
+      <div class="code-block">
+        <div class="code-head"><span>powershell, dashboard, optional, needs Docker</span><button class="copy-btn" data-copy-target="cmd-3">Copy</button></div>
+        <pre id="cmd-3"><span class="tok-cmd">python run_metrics_server.py</span>  <span class="tok-comment"># exposes eval results + trace store as Prometheus metrics on :9108</span>
+<span class="tok-cmd">docker compose up -d</span>          <span class="tok-comment"># Prometheus (:9091) + Grafana (:3001), dashboard auto-provisioned</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="not-covered">
+    <div class="container">
+      <span class="eyebrow">What this isn't</span>
+      <h2 class="section-title">Honest limits, stated plainly, in full</h2>
+      <ul class="limits-list">
+        <li><span class="mark">-</span><span>The eval set is 11 questions over 8 guideline documents (6 synthetic, clearly labeled; 2 real USPSTF-sourced). It is not a large-scale benchmark, and was not meant to be one, see Decision #15.</span></li>
+        <li><span class="mark">-</span><span>No <em>per-provider</em> network fault (blocking only Groq or OpenRouter while another provider stays reachable). That needs a TLS-aware proxy with a DNS/hosts redirect, scoped out as too fragile to build and verify correctly without extensive live iteration. A full network partition was built instead (F10), which is a real, different, measured fault, just not provider-scoped.</span></li>
+        <li><span class="mark">-</span><span>Chaos scenarios and live-pipeline runs are not part of CI. There is no COALAI stack available on a hosted GitHub Actions runner.</span></li>
+        <li><span class="mark">-</span><span>Live eval runs can hit Groq's free-tier rate limit under concurrency, producing a lower <code>verified_rate</code> that reflects the rate limit, not the pipeline. This is disclosed directly in the findings log (F10's caveat) rather than hidden by re-running until clean.</span></li>
+        <li><span class="mark">-</span><span>This repository has no published license. It is not open source, and nothing here should be reused without asking first.</span></li>
+      </ul>
+
+      <div class="medical-note">
+        <strong>Not a medical product.</strong> The clinical-guidelines RAG pipeline is a realistic test workload built to give the chaos harness something non-trivial to check, it has no clinical validity and is not intended for, and must not be used for, real medical decisions. The actual deliverable of this project is the chaos-testing harness and what it found about pipeline reliability, not the pipeline's medical accuracy.
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="index.html"><span class="dot" aria-hidden="true"></span>tripwire</a>
+        <p class="footer-note">A chaos-testing harness for multi-agent LLM pipelines. The RAG pipeline is the test workload; the harness and what it found are the deliverable.</p>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="index.html">The story</a>
+        <a href="https://github.com/ARYANRAJ1121/Tripwire" rel="noopener">GitHub</a>
+        <a href="https://github.com/ARYANRAJ1121/Tripwire/blob/master/docs/findings.md" rel="noopener">Findings log</a>
+        <a href="https://github.com/ARYANRAJ1121/Tripwire/blob/master/DECISIONS.md" rel="noopener">Decision log</a>
+      </nav>
+    </div>
+    <p class="footer-note">Not open source, no license is published for this repository; code shown is for review, not reuse. Not a medical product; see the non-medical-advice note above. Not affiliated with or endorsed by USPSTF, Groq, or any model or infrastructure provider named here.</p>
+  </div>
+</footer>
+
+<script src="js/app.js" defer></script>
+</body>
+</html>
