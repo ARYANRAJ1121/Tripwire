@@ -134,9 +134,10 @@
           <span class="spot-label">What the guideline actually says</span>
           <blockquote>"Ages 40 to 59: it depends on the person, talk to your doctor. Ages 60 and up: no, don't start it."</blockquote>
         </div>
-        <div class="spot-card answer-card">
+        <div class="spot-card answer-card" id="answer-card">
           <span class="spot-label">The AI's answer</span>
           <blockquote>"The current guidance recommends against starting low dose aspirin for adults aged 50 to 59&hellip; a 55 year old&hellip; should not start daily low dose aspirin."</blockquote>
+          <div class="scan-line" aria-hidden="true"></div>
         </div>
       </div>
 
@@ -144,10 +145,11 @@
         <button class="guess-btn" type="button">Looks right to me</button>
         <button class="guess-btn" type="button">Something's off</button>
       </div>
+      <p class="checking-label" id="checking-label" aria-hidden="true">checking against the source text<span class="cursor">_</span></p>
 
       <div class="reveal-panel" id="spot-reveal">
         <div class="reveal-badge-row">
-          <canvas id="crack-seal" width="120" height="120" aria-hidden="true" style="width:64px;height:64px;"></canvas>
+          <canvas id="crack-seal" class="crack-seal-canvas" width="160" height="160" aria-hidden="true"></canvas>
           <span class="crack-badge" id="spot-badge">heuristic verifier: VERIFIED</span>
         </div>
         <p class="sr-only">A green seal, approved by the pipeline's own checker, cracks open to reveal red underneath. The answer was wrong, and the checker missed it.</p>

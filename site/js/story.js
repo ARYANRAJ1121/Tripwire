@@ -111,6 +111,8 @@
     const revealPanel = document.getElementById("spot-reveal");
     const badge = document.getElementById("spot-badge");
     const sealCanvas = document.getElementById("crack-seal");
+    const answerCard = document.getElementById("answer-card");
+    const checkingLabel = document.getElementById("checking-label");
     if (!guessButtons.length || !revealPanel) return;
 
     let seal = null;
@@ -118,11 +120,42 @@
       seal = new window.TripwireCrackSeal(sealCanvas);
     }
 
-    let revealed = false;
-    function reveal() {
-      if (revealed) return;
-      revealed = true;
+    /* Entrance: cards and the guess row fade/slide in once, the first
+       time the spot screen scrolls into view. */
+    (function entrance() {
+      const cards = Array.from(document.querySelectorAll(".spot-grid .spot-card"));
+      const guessRow = document.querySelector(".guess-buttons");
+      const targets = cards.concat(guessRow ? [guessRow] : []);
+      if (!targets.length) return;
+      if (!("IntersectionObserver" in window)) {
+        targets.forEach((t) => t.classList.add("is-in"));
+        return;
+      }
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) {
+            en.target.classList.add("is-in");
+            io.unobserve(en.target);
+          }
+        });
+      }, { threshold: 0.3 });
+      targets.forEach((t) => io.observe(t));
+
+      if (noMotion) return;
+      cards.forEach((card) => {
+        card.addEventListener("mousemove", (e) => {
+          const r = card.getBoundingClientRect();
+          const px = (e.clientX - r.left) / r.width - 0.5;
+          const py = (e.clientY - r.top) / r.height - 0.5;
+          card.style.transform = `translateY(0) perspective(600px) rotateX(${(-py * 5).toFixed(2)}deg) rotateY(${(px * 5).toFixed(2)}deg)`;
+        });
+        card.addEventListener("mouseleave", () => { card.style.transform = "translateY(0)"; });
+      });
+    })();
+
+    function doReveal() {
       revealPanel.classList.add("is-shown");
+      requestAnimationFrame(() => revealPanel.classList.add("is-in"));
       if (badge) badge.classList.add("is-cracked");
       if (seal && seal.ready) {
         if (noMotion) {
@@ -141,6 +174,28 @@
         }
       }
       revealPanel.scrollIntoView({ behavior: noMotion ? "auto" : "smooth", block: "nearest" });
+    }
+
+    let revealed = false;
+    function reveal() {
+      if (revealed) return;
+      revealed = true;
+      guessButtons.forEach((b) => { b.disabled = true; });
+
+      if (noMotion) {
+        doReveal();
+        return;
+      }
+
+      // A short, honest beat of suspense: the answer is being checked
+      // against the source before the verdict lands, not an instant flip.
+      if (answerCard) answerCard.classList.add("is-checking");
+      if (checkingLabel) checkingLabel.classList.add("is-shown");
+      setTimeout(() => {
+        if (answerCard) answerCard.classList.remove("is-checking");
+        if (checkingLabel) checkingLabel.classList.remove("is-shown");
+        doReveal();
+      }, 700);
     }
 
     guessButtons.forEach((btn) => btn.addEventListener("click", reveal));
