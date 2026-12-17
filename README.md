@@ -9,21 +9,40 @@
 ![License](https://img.shields.io/badge/license-none%20published-lightgrey)
 
 <p align="center">
-  <img src="docs/screenshots/site-hero.jpg" alt="Tripwire site hero: 'This is a fire drill. For AI.' over a 3D corridor animation with a glowing tripwire line." width="49.5%">
-  <img src="docs/screenshots/site-spot-reveal.jpg" alt="The site's 'spot the wrong answer' reveal: a cracked green-to-red seal next to the text VERIFIED, showing the verifier approved a wrong answer." width="49.5%">
+  <img src="docs/screenshots/site-demo.gif" alt="Tripwire site walkthrough: the fire-drill hook, the relay-race pipeline explainer, pulling a real recorded alarm, then guessing (and getting wrong) which answer the verifier should have rejected." width="100%">
 </p>
 
-<p align="center"><sub>Screenshots from <a href="site/README.md"><code>site/</code></a>, a plain-language walkthrough of the findings below. No build step: <code>python -m http.server</code> from <code>site/</code>.</sub></p>
+<p align="center"><sub>Recorded from <a href="site/README.md"><code>site/</code></a>, a plain-language walkthrough of the findings below, built around real recorded data, not a live demo. No build step: <code>python -m http.server</code> from <code>site/</code>.</sub></p>
 
 It runs a real 5-agent clinical-guidelines RAG pipeline through COALAI, a separate private LLM gateway project of mine (routing, budget caps, circuit breakers). Then it breaks the gateway on purpose, mid-request, and measures whether the pipeline fails safely or fails silently.
 
 The RAG pipeline is the test workload, not the product. The harness, and what it found, is the point. COALAI itself isn't in this repo; it's the system under test, called only through its API (`DECISIONS.md` #5).
 
+<table>
+<tr>
+<td width="62%" valign="top">
+
 > **Headline result:** the pipeline's own verifier marked a confidently wrong clinical answer `VERIFIED` — right citation, wrong age bracket. A second, LLM-based verifier was added to catch exactly that. Its first version had real false positives of its own, measured and reported rather than hidden, traced to a weak judge model and fixed by swapping that model alone. Full story: [F6 → F8](#findings-the-actual-evidence). The honesty about the intermediate failure is the actual point of a reliability harness, not just the final fix.
+
+</td>
+<td width="38%">
+<img src="docs/screenshots/site-spot-reveal.jpg" alt="A cracked green-to-red seal next to the text 'heuristic verifier: VERIFIED', showing the verifier approved the wrong answer above.">
+</td>
+</tr>
+</table>
+
+Multi-agent pipelines fan out several LLM calls per request. Two different things can go wrong, and most projects only test for one of them:
+
+1. **Infrastructure fails** — a model provider goes down, a budget runs out. Does the pipeline fail cleanly, or hang/crash?
+2. **The model is confidently wrong** — it cites the right source but misreads it. Nothing crashes; the answer is just silently incorrect.
+
+Tripwire measures both, with real numbers, against a real gateway, using real (not fabricated) clinical guideline text. The rest of this README is the technical deep dive: how it's built, what it found, and what's deliberately out of scope.
+
+---
 
 ## Contents
 
-[Quickstart](#quickstart) · [Problem](#problem) · [Architecture](#architecture) · [Skills demonstrated](#skills-demonstrated) · [What's actually built](#whats-actually-built) · [What's not built](#whats-not-built-scoped-out-not-forgotten) · [Findings](#findings-the-actual-evidence) · [Repo layout](#repo-layout) · [License](#license)
+[Quickstart](#quickstart) · [Architecture](#architecture) · [Skills demonstrated](#skills-demonstrated) · [What's actually built](#whats-actually-built) · [What's not built](#whats-not-built-scoped-out-not-forgotten) · [Findings](#findings-the-actual-evidence) · [Repo layout](#repo-layout) · [License](#license)
 
 ## Quickstart
 
@@ -47,15 +66,6 @@ Dashboard (optional, needs Docker):
 python run_metrics_server.py        # exposes eval/results + trace store as Prometheus metrics on :9108
 docker compose up -d                # brings up Prometheus (:9091) + Grafana (:3001, dashboard auto-provisioned)
 ```
-
-## Problem
-
-Multi-agent pipelines fan out several LLM calls per request. Two different things can go wrong, and most projects only test for one of them:
-
-1. **Infrastructure fails** — a model provider goes down, a budget runs out. Does the pipeline fail cleanly, or hang/crash?
-2. **The model is confidently wrong** — it cites the right source but misreads it. Nothing crashes; the answer is just silently incorrect.
-
-Tripwire measures both, with real numbers, against a real gateway, using real (not fabricated) clinical guideline text.
 
 ## Architecture
 
