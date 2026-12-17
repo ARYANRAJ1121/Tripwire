@@ -1,6 +1,8 @@
+<div align="center">
+
 # Tripwire
 
-### A chaos-testing harness for multi-agent LLM pipelines.
+**A chaos-testing harness for multi-agent LLM pipelines.**
 
 [![CI](https://github.com/ARYANRAJ1121/Tripwire/actions/workflows/ci.yml/badge.svg)](https://github.com/ARYANRAJ1121/Tripwire/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11-blue)
@@ -8,11 +10,13 @@
 ![Status](https://img.shields.io/badge/status-active-success)
 ![License](https://img.shields.io/badge/license-none%20published-lightgrey)
 
-<p align="center">
-  <img src="docs/screenshots/site-demo.gif" alt="Tripwire site walkthrough: the fire-drill hook, the relay-race pipeline explainer, pulling a real recorded alarm, then guessing (and getting wrong) which answer the verifier should have rejected." width="100%">
-</p>
+<img src="docs/screenshots/site-demo.gif" alt="Tripwire site walkthrough: the fire-drill hook, the relay-race pipeline explainer, pulling a real recorded alarm, then guessing (and getting wrong) which answer the verifier should have rejected." width="100%">
 
-<p align="center"><sub>Recorded from <a href="site/README.md"><code>site/</code></a>, a plain-language walkthrough of the findings below, built around real recorded data, not a live demo. No build step: <code>python -m http.server</code> from <code>site/</code>.</sub></p>
+<sub>Recorded from <a href="site/README.md"><code>site/</code></a>, a plain-language walkthrough of the findings below, built around real recorded data, not a live demo. No build step: <code>python -m http.server</code> from <code>site/</code>.</sub>
+
+</div>
+
+---
 
 It runs a real 5-agent clinical-guidelines RAG pipeline through COALAI, a separate private LLM gateway project of mine (routing, budget caps, circuit breakers). Then it breaks the gateway on purpose, mid-request, and measures whether the pipeline fails safely or fails silently.
 
@@ -46,12 +50,18 @@ Tripwire measures both, with real numbers, against a real gateway, using real (n
 
 ## Quickstart
 
+### 1. Run the test suite (no live services needed)
+
 ```powershell
 pip install -r requirements.txt
 pytest tests/ -q                       # 43 unit tests; the 4 embedding-retriever ones download small local models on first run
 ```
 
-Everything above needs no live services (COALAI, Docker) — the embedding-retriever tests do fetch two small ONNX models from Hugging Face on first run only, then run fully offline. Live/chaos runs additionally need COALAI (a separate, private project — not included here) running locally and a provisioned tenant key in `.env` (`TRIPWIRE_GATEWAY_URL`, `TRIPWIRE_GATEWAY_API_KEY`, `TRIPWIRE_GATEWAY_MODEL`):
+Everything above needs no live services (COALAI, Docker) — the embedding-retriever tests do fetch two small ONNX models from Hugging Face on first run only, then run fully offline.
+
+### 2. Run it against a live pipeline
+
+Needs COALAI (a separate, private project — not included here) running locally and a provisioned tenant key in `.env` (`TRIPWIRE_GATEWAY_URL`, `TRIPWIRE_GATEWAY_API_KEY`, `TRIPWIRE_GATEWAY_MODEL`):
 
 ```powershell
 python eval/run_pipeline_eval.py                                # full 11-question live eval -> eval/results/pipeline_latest.json
@@ -60,12 +70,14 @@ python run_chaos_scenario.py scenarios/budget_exhaustion.yaml   # drains the ten
 python run_chaos_scenario.py scenarios/network_partition.yaml  # cuts the gateway's network entirely, measures recovery
 ```
 
-Dashboard (optional, needs Docker):
+### 3. Dashboard (optional, needs Docker)
 
 ```powershell
 python run_metrics_server.py        # exposes eval/results + trace store as Prometheus metrics on :9108
 docker compose up -d                # brings up Prometheus (:9091) + Grafana (:3001, dashboard auto-provisioned)
 ```
+
+---
 
 ## Architecture
 
@@ -88,6 +100,8 @@ flowchart TD
 
 Only the synthesizer and the semantic verifier actually call the gateway (dashed lines) — the planner is regex, the retriever is BM25, and the heuristic verifier is a zero-LLM-cost format check, so they're not shown calling out. Everything above the gateway is the **test workload** (the RAG pipeline); the chaos harness attacking it from outside, in orange, is the **actual deliverable**. The bottom outcome is the real finding (F6): nothing crashes, nothing errors, the pipeline just confidently gets the clinical fact wrong.
 
+---
+
 ## Skills demonstrated
 
 | Area | What's in this repo |
@@ -100,6 +114,8 @@ Only the synthesizer and the semantic verifier actually call the gateway (dashed
 | Retrieval | BM25 lexical search with metadata-driven conflict/staleness detection (`supersedes`/`superseded_by`) instead of a blind top-k blend. A dense embedding + cross-encoder reranker path (`fastembed`, no torch) was built and measured against BM25 head-to-head rather than assumed better — see F9. |
 | Test discipline & CI | 43 unit tests (mocked gateway failures, budget-fault and network-fault subprocess calls, verifier edge cases, a trace-store persistence check, a metrics-exporter check, real local-model retrieval comparisons), GitHub Actions regression gate on retrieval recall@k. |
 | Infra scripting | `httpx` client against an OpenAI-compatible gateway API, `subprocess`-driven Docker control, raw `psql` for schema-level DB access with no admin API. |
+
+---
 
 ## What's actually built
 
@@ -122,9 +138,13 @@ Only the synthesizer and the semantic verifier actually call the gateway (dashed
 
 **Monitoring** (`src/tripwire/metrics_server.py`, `docker-compose.yml`, `monitoring/`): a `/metrics` endpoint exposes eval results, retrieval recall@k, chaos recovery times, and the trace store's run history as Prometheus gauges, computed fresh on every scrape. `docker compose up -d` brings up Prometheus (scrapes it) and Grafana (reads from Prometheus, dashboard auto-provisioned from JSON — not clicked together by hand, so it's reproducible). Deliberately a separate stack from COALAI's own Prometheus/Grafana (different host ports), not another change to COALAI itself.
 
+---
+
 ## What's not built (scoped out, not forgotten)
 
 - No *per-provider* network fault (e.g. blocking only Groq/OpenRouter egress while Ollama stays reachable) — that needs a TLS-aware proxy with a DNS/hosts redirect, which is fragile to build and verify correctly without extensive live iteration. What's built instead is a full network partition (see F10) — a real, different, and now-measured fault, just not provider-scoped.
+
+---
 
 ## Findings (the actual evidence)
 
@@ -145,9 +165,13 @@ Full detail, including exact model answers and source text, in [`docs/findings.m
 
 The throughline: a format/citation-only Verifier will tell you a RAG pipeline is "working" right up until it confidently tells a 55-year-old the wrong thing about aspirin, and the harness that's supposed to measure reliability has to be honest about its own new failure mode too, not just the old one — and then actually fix it, not just note it.
 
+---
+
 ## Tech stack
 
 Python, `httpx`, `rank_bm25`, `pytest`, `pyyaml`. COALAI (FastAPI/Postgres/Redis/Ollama) as the unmodified system under test, called only through its OpenAI-compatible API. Docker CLI (via `subprocess`) and direct `psql` for fault injection — no admin API exists for either, so this project reads COALAI's own source first to confirm exact semantics before writing anything (`DECISIONS.md` #13, #14).
+
+---
 
 ## Repo layout
 
@@ -178,6 +202,14 @@ OPEN_QUESTIONS.md  what's still unresolved
 
 </details>
 
+---
+
 ## License
 
-No license file exists in this repo, so none is granted — all rights reserved by default. This is a portfolio project, not a package meant for reuse; reach out if you want to discuss terms.
+No license file exists in this repo, so none is granted — all rights reserved by default.
+
+<div align="center">
+
+<sub>A portfolio project, not a package meant for reuse. Built by <a href="https://github.com/ARYANRAJ1121">Aryan Raj</a>.</sub>
+
+</div>
