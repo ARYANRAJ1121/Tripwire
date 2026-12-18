@@ -157,6 +157,15 @@
       revealPanel.classList.add("is-shown");
       requestAnimationFrame(() => revealPanel.classList.add("is-in"));
       if (badge) badge.classList.add("is-cracked");
+      const chart = revealPanel.querySelector(".rate-chart");
+      if (chart) {
+        if (noMotion) chart.classList.add("is-active");
+        else setTimeout(() => chart.classList.add("is-active"), 260);
+      }
+      if (!noMotion) {
+        document.body.classList.add("flash-bad");
+        setTimeout(() => document.body.classList.remove("flash-bad"), 400);
+      }
       if (seal && seal.ready) {
         if (noMotion) {
           seal.setProgress(1);
