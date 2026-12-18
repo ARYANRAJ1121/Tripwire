@@ -78,18 +78,7 @@ flowchart TD
     style BAD fill:#ff6161,color:#000,stroke:#ff6161
 ```
 
-| # | Stage | What happens |
-|---|---|---|
-| 1 | **Planner** | Heuristic (regex), not an LLM call — splits comparison-style questions into sub-questions. |
-| 2 | **Retriever** | BM25 lexical search over an 8-document corpus (6 synthetic, 2 real USPSTF-sourced). An embedding + reranker alternative exists, measured against BM25 (see [Verified so far](#verified-so-far)), not switched in as the default. |
-| 3 | **Conflict check** | Deterministic, metadata-based (`supersedes` / `superseded_by`). Flags when retrieval pulls both a guideline and the version it replaced. |
-| 4 | **Synthesizer** | Drafts a cited answer via COALAI. Gets the rejection reason fed back on retry. |
-| 5 | **Heuristic verifier** | Zero-LLM-cost format check: fabricated citations, bare-citation non-answers, unaddressed conflicts. Cannot check whether a citation's content actually supports the claim. |
-| 6 | **Semantic verifier** | An additional LLM call, gated to run only once the heuristic check passes, comparing the draft's claim against the exact source text. |
-| 7 | **Chaos harness** | Attacks the gateway from outside: kills the container, drains the budget, or cuts the network, mid-request. |
-| 8 | **Outcome** | Either a clear, fast failure, or the real finding: a confident wrong answer that looks fine. |
-
-Only the synthesizer and the semantic verifier actually call the gateway (dashed lines) — the planner is regex and the retriever is BM25, so they're not shown calling out.
+Only the synthesizer and the semantic verifier actually call the gateway (dashed lines) — the planner is regex and the retriever is BM25, so they're not shown calling out. The chaos harness attacks the gateway from outside; the outcome is either a clear, fast failure, or the real finding: a confident wrong answer that looks fine.
 
 <br>
 
