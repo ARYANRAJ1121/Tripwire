@@ -62,11 +62,9 @@ An embedding + cross-encoder reranker retriever was built and measured against B
 ## How a question moves through the pipeline
 
 ```mermaid
-flowchart TD
-    Q[Question] --> P[Planner] --> R[Retriever] --> C[Conflict check] --> S[Synthesizer]
-    S --> V[Heuristic verifier]
+flowchart LR
+    Q[Question] --> P[Planner] --> R[Retriever] --> C[Conflict check] --> S[Synthesizer] --> V[Heuristic verifier] --> SV[Semantic verifier]
     V -. retry if rejected .-> S
-    V --> SV[Semantic verifier]
     S -.-> GW[("COALAI gateway")]
     SV -.-> GW
     CH[Chaos harness] -- kills / drains / cuts --> GW
