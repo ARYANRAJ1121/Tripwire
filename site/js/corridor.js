@@ -273,6 +273,18 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, this.wireBuf);
     gl.bufferData(gl.ARRAY_BUFFER, this.wireVerts.byteLength, gl.DYNAMIC_DRAW);
 
+    // Ambient dust motes: a fixed set of slow-drifting glow points for depth
+    this.dust = [];
+    for (var di = 0; di < 36; di++) {
+      this.dust.push({
+        x: (Math.random() * 2 - 1) * 5.2,
+        y: Math.random() * 3.6,
+        z0: Math.random() * CORRIDOR_LENGTH,
+        speed: 0.25 + Math.random() * 0.35,
+        size: 0.035 + Math.random() * 0.05
+      });
+    }
+
     // Glow quad (shared unit quad for dot + trail)
     this.quadBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.quadBuf);
@@ -371,8 +383,10 @@
     this._updateReadout(nowT);
 
     var camZ = this.progress * (CORRIDOR_LENGTH - 14);
-    var eye = [0, 1.55, camZ];
-    var center = [this.mouse.x * 1.2, 1.55 - this.mouse.y * 0.5, camZ + 10];
+    var sway = Math.sin(nowT * 0.35) * 0.055;
+    var bob = Math.sin(nowT * 0.5) * 0.04;
+    var eye = [sway, 1.55 + bob, camZ];
+    var center = [sway + this.mouse.x * 1.2, 1.55 + bob - this.mouse.y * 0.5, camZ + 10];
     mat4.lookAt(this.viewMat, eye, center, [0, 1, 0]);
     var lightPos = [this.mouse.x * 3, 2.2, camZ + 6];
 
@@ -454,6 +468,20 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, this.quadBuf);
     gl.enableVertexAttribArray(this.locGlow.quad);
     gl.vertexAttribPointer(this.locGlow.quad, 2, gl.FLOAT, false, 0, 0);
+
+    // ambient dust: faint, slow-drifting motes for depth
+    for (var dj = 0; dj < this.dust.length; dj++) {
+      var m = this.dust[dj];
+      var mz = (m.z0 + nowT * m.speed) % CORRIDOR_LENGTH;
+      var distToCam = mz - camZ;
+      if (distToCam < 0.5 || distToCam > 45) continue;
+      var fade = Math.min(1, (45 - distToCam) / 20) * Math.min(1, distToCam / 3);
+      gl.uniform3f(this.locGlow.center, m.x, m.y, mz);
+      gl.uniform1f(this.locGlow.size, m.size);
+      gl.uniform3f(this.locGlow.color, 0.75, 0.8, 0.95);
+      gl.uniform1f(this.locGlow.opacity, fade * 0.22);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
 
     var dotColor = this.activeFault && Math.abs(wireOffset(dotZ, this.activeFault, nowT)) > 0.55 ? [1, 0.38, 0.38] : [1, 0.68, 0.55];
     for (var ti = 0; ti < this.trail.length; ti++) {
