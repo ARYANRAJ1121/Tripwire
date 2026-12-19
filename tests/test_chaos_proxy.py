@@ -81,6 +81,29 @@ def servers():
     client.close()
 
 
+@pytest.fixture
+def token_servers():
+    upstream_port = _free_port()
+    proxy_port = _free_port()
+
+    upstream = ThreadingHTTPServer(("127.0.0.1", upstream_port), _FakeUpstreamHandler)
+    t1 = threading.Thread(target=upstream.serve_forever, daemon=True)
+    t1.start()
+
+    client = httpx.Client()
+    handler = make_handler(f"http://127.0.0.1:{upstream_port}", client, token="s3cret")
+    proxy = ThreadingHTTPServer(("127.0.0.1", proxy_port), handler)
+    t2 = threading.Thread(target=proxy.serve_forever, daemon=True)
+    t2.start()
+
+    time.sleep(0.1)
+    yield f"http://127.0.0.1:{proxy_port}"
+
+    proxy.shutdown()
+    upstream.shutdown()
+    client.close()
+
+
 def test_parse_fault_variants():
     assert parse_fault(None) is None
     assert parse_fault("delay:5") == ("delay", 5.0)
@@ -153,6 +176,31 @@ def test_stall_fault_hangs_then_closes(servers):
     elapsed = time.monotonic() - start
     assert len(received) == 20
     assert elapsed >= 0.3
+
+
+def test_token_rejects_missing_or_wrong_token(token_servers):
+    _FakeUpstreamHandler.seen_auth.clear()
+    r = httpx.post(token_servers + "/chat/completions", json={"q": "hi"})
+    assert r.status_code == 401
+    assert _FakeUpstreamHandler.seen_auth == []
+
+    r = httpx.post(token_servers + "/chat/completions", json={"q": "hi"},
+                    headers={"X-Tripwire-Proxy-Token": "wrong"})
+    assert r.status_code == 401
+    assert _FakeUpstreamHandler.seen_auth == []  # never reached the fake upstream
+
+
+def test_token_accepts_correct_token(token_servers):
+    r = httpx.post(token_servers + "/chat/completions", json={"q": "hi"},
+                    headers={"X-Tripwire-Proxy-Token": "s3cret"})
+    assert r.status_code == 200
+    assert r.json()["choices"][0]["message"]["content"] == "real answer"
+
+
+def test_no_token_configured_stays_open(servers):
+    # today's default behavior: no --token set, so no proxy-token header required
+    r = httpx.post(servers + "/chat/completions", json={"q": "hi"})
+    assert r.status_code == 200
 
 
 def test_proxy_logs_every_request(servers, tmp_path, monkeypatch):

@@ -32,12 +32,27 @@ upstream. Every request is logged to eval/results/chaos_proxy_log.jsonl
 (fault, upstream status, latency) so a run leaves the same kind of evidence
 trail as the other three fault injectors.
 
+By default the proxy is fully open: anyone who can reach the port can send
+X-Tripwire-Fault headers and inject faults into your traffic, or use it as
+an open relay to whatever --upstream it's pointed at. For anything beyond
+local/trusted use, set a shared secret with --token SECRET (or the
+TRIPWIRE_PROXY_TOKEN env var) and every request must then present it as
+`X-Tripwire-Proxy-Token: SECRET` -- a separate header from the real
+Authorization header, which keeps flowing to upstream untouched. A request
+with a missing or wrong proxy token gets a 401 immediately: nothing is
+forwarded upstream and no fault logic runs. This only protects the proxy
+itself, not whatever real provider API key clients send through it, and it
+is not a substitute for TLS -- without TLS the token travels in plaintext.
+
 Run: python -m tripwire.chaos_proxy --upstream https://api.openai.com/v1 --port 9109
+Run with auth: python -m tripwire.chaos_proxy --upstream https://api.openai.com/v1 --port 9109 --token SECRET
 """
 from __future__ import annotations
 
 import argparse
+import hmac
 import json
+import os
 import time
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -87,7 +102,7 @@ def log_request(fault, upstream_status, latency_ms, path):
         f.write(json.dumps(entry) + "\n")
 
 
-def make_handler(upstream: str, client: httpx.Client):
+def make_handler(upstream: str, client: httpx.Client, token: str | None = None):
     class ProxyHandler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
 
@@ -96,8 +111,25 @@ def make_handler(upstream: str, client: httpx.Client):
 
         def _handle(self):
             start = time.monotonic()
-            fault = parse_fault(self.headers.get("X-Tripwire-Fault"))
             path = self.path
+
+            if token:
+                presented = self.headers.get("X-Tripwire-Proxy-Token", "")
+                if not hmac.compare_digest(presented, token):
+                    body = json.dumps({
+                        "error": {
+                            "message": "Missing or incorrect X-Tripwire-Proxy-Token.",
+                            "type": "tripwire_unauthorized",
+                        }
+                    }).encode("utf-8")
+                    self.send_response(401)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+
+            fault = parse_fault(self.headers.get("X-Tripwire-Fault"))
 
             if fault and fault[0] == "error":
                 body = json.dumps({
@@ -183,12 +215,19 @@ def make_handler(upstream: str, client: httpx.Client):
     return ProxyHandler
 
 
-def serve(upstream: str, port: int):
+def serve(upstream: str, port: int, token: str | None = None):
     client = httpx.Client()
-    handler = make_handler(upstream.rstrip("/"), client)
+    handler = make_handler(upstream.rstrip("/"), client, token)
     httpd = ThreadingHTTPServer(("0.0.0.0", port), handler)
+    auth_note = (
+        "X-Tripwire-Proxy-Token required (protects this proxy only, not your "
+        "provider key; no substitute for TLS -- set a token without TLS and it "
+        "travels in plaintext)" if token else
+        "no proxy token set -- open to anyone who can reach this port"
+    )
     print(f"Tripwire chaos proxy: forwarding to {upstream} on :{port} "
-          f"(no header -> pass-through; X-Tripwire-Fault: delay:N | error:CODE | truncate:N | stall:N:SECS)")
+          f"(no X-Tripwire-Fault header -> pass-through; "
+          f"X-Tripwire-Fault: delay:N | error:CODE | truncate:N | stall:N:SECS; {auth_note})")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
@@ -202,8 +241,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--upstream", required=True, help="Real provider base URL, e.g. https://api.openai.com/v1")
     parser.add_argument("--port", type=int, default=9109)
+    parser.add_argument(
+        "--token",
+        default=None,
+        help="Shared secret clients must present as 'X-Tripwire-Proxy-Token: SECRET'. "
+             "Falls back to the TRIPWIRE_PROXY_TOKEN env var. Unset (default): proxy is open, "
+             "matching today's behavior.",
+    )
     args = parser.parse_args()
-    serve(args.upstream, args.port)
+    token = args.token or os.environ.get("TRIPWIRE_PROXY_TOKEN")
+    serve(args.upstream, args.port, token)
 
 
 if __name__ == "__main__":
