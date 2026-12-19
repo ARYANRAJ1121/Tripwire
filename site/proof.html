@@ -54,7 +54,7 @@
     <div class="container">
       <div class="stat-grid">
         <div class="stat-tile"><div class="num">3</div><div class="label">real fault injectors, run against a live gateway</div></div>
-        <div class="stat-tile"><div class="num">49</div><div class="label">unit tests, all passing in CI</div></div>
+        <div class="stat-tile"><div class="num">52</div><div class="label">unit tests, all passing in CI</div></div>
         <div class="stat-tile"><div class="num">10</div><div class="label">logged findings, numbered F1-F10</div></div>
         <div class="stat-tile"><div class="num">30</div><div class="label">engineering decisions, each with its reasoning</div></div>
       </div>
@@ -232,7 +232,7 @@
         <table>
           <thead><tr><th>Check</th><th>Runs in CI</th><th>Last result</th></tr></thead>
           <tbody>
-            <tr><td>Unit tests (<code>pytest tests/ -q</code>)</td><td><span class="pill ok">yes</span></td><td class="num">49 passed</td></tr>
+            <tr><td>Unit tests (<code>pytest tests/ -q</code>)</td><td><span class="pill ok">yes</span></td><td class="num">52 passed</td></tr>
             <tr><td>Retrieval regression gate (<code>eval/check_regression.py</code>)</td><td><span class="pill ok">yes</span></td><td class="num">recall@k = 1.00 (threshold 0.85)</td></tr>
             <tr><td>Chaos scenarios (3 fault types)</td><td><span class="pill bad">manual only</span></td><td class="num">no COALAI stack on the runner</td></tr>
           </tbody>
@@ -318,7 +318,7 @@
       <div class="code-block">
         <div class="code-head"><span>powershell, no live services needed</span><button class="copy-btn" data-copy-target="cmd-1">Copy</button></div>
         <pre id="cmd-1"><span class="tok-cmd">pip install -r requirements.txt</span>
-<span class="tok-cmd">pytest tests/ -q</span>  <span class="tok-comment"># 49 unit tests; 4 embedding-retriever ones fetch two small local models on first run only</span></pre>
+<span class="tok-cmd">pytest tests/ -q</span>  <span class="tok-comment"># 52 unit tests; 4 embedding-retriever ones fetch two small local models on first run only</span></pre>
       </div>
 
       <div class="code-block">

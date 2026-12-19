@@ -10,12 +10,21 @@ stranger's infrastructure.
 This module is the honest alternative for a third party: point your
 OpenAI-compatible client's base_url at this proxy instead of your real
 provider. With no special header, every request is forwarded untouched --
-it is a no-op pass-through, safe to leave wired in permanently. Add one
+it is a no-op pass-through, safe to leave wired in permanently. The proxy
+always forwards the upstream response as a live byte stream (not buffered
+and replayed), so a real `"stream": true` SSE completion is relayed chunk
+by chunk exactly as the client would see it from the real provider. Add one
 request header to turn on a fault for that single call:
 
-    X-Tripwire-Fault: delay:5        # hold the request open 5s, then forward
-    X-Tripwire-Fault: error:503      # return a synthetic error, never forward
-    X-Tripwire-Fault: truncate:80    # forward, then cut the response to 80 bytes
+    X-Tripwire-Fault: delay:5          # hold the request open 5s, then forward normally
+    X-Tripwire-Fault: error:503        # return a synthetic error, never forward upstream
+    X-Tripwire-Fault: truncate:80      # forward live, then cut the stream after 80 bytes and close
+    X-Tripwire-Fault: stall:80:5       # forward 80 bytes, then hang for 5s before closing
+
+truncate and stall act mid-stream: for a streaming completion they cut the
+SSE event stream itself, not a buffered response, so they reproduce the
+failure mode an agent actually hits -- a connection that dies or freezes
+partway through a response it has already started rendering to the user.
 
 The proxy never sees or stores your provider key: it forwards whatever
 Authorization header your client already sends, unmodified, straight
@@ -47,7 +56,8 @@ HOP_BY_HOP = {
 
 
 def parse_fault(header_value: str | None):
-    """'delay:5' -> ('delay', 5.0); 'error:503' -> ('error', 503); None -> None."""
+    """'delay:5' -> ('delay', 5.0); 'error:503' -> ('error', 503);
+    'truncate:80' -> ('truncate', 80); 'stall:80:5' -> ('stall', (80, 5.0)); None -> None."""
     if not header_value:
         return None
     kind, _, arg = header_value.partition(":")
@@ -58,6 +68,9 @@ def parse_fault(header_value: str | None):
         return ("error", int(arg or 503))
     if kind == "truncate":
         return ("truncate", int(arg or 50))
+    if kind == "stall":
+        bytes_part, _, secs_part = arg.partition(":")
+        return ("stall", (int(bytes_part or 50), float(secs_part or 5)))
     return None
 
 
@@ -110,12 +123,15 @@ def make_handler(upstream: str, client: httpx.Client):
             fwd_headers = {
                 k: v for k, v in self.headers.items() if k.lower() not in HOP_BY_HOP
             }
+            url = urljoin(upstream + "/", path.lstrip("/"))
 
+            # Always forward live, byte-by-byte, rather than buffering the
+            # whole upstream response first -- a real streaming (SSE)
+            # completion gets relayed chunk by chunk, and truncate/stall can
+            # cut it mid-flight the way a real dropped connection would.
             try:
-                resp = client.request(
-                    self.command, urljoin(upstream + "/", path.lstrip("/")),
-                    headers=fwd_headers, content=body, timeout=120,
-                )
+                cm = client.stream(self.command, url, headers=fwd_headers, content=body, timeout=120)
+                resp = cm.__enter__()
             except httpx.HTTPError as e:
                 err = json.dumps({"error": {"message": f"Upstream unreachable: {e}"}}).encode()
                 self.send_response(502)
@@ -126,18 +142,38 @@ def make_handler(upstream: str, client: httpx.Client):
                 log_request(fault, 502, (time.monotonic() - start) * 1000, path)
                 return
 
-            resp_body = resp.content
-            if fault and fault[0] == "truncate":
-                resp_body = resp_body[: fault[1]]
+            status = resp.status_code
+            try:
+                self.send_response(status)
+                for k, v in resp.headers.items():
+                    if k.lower() not in HOP_BY_HOP and k.lower() != "content-length":
+                        self.send_header(k, v)
+                # No Content-Length (we don't know the final size up front,
+                # and a fault may cut the body short): close the connection
+                # at the end of the response instead of reusing it.
+                self.send_header("Connection", "close")
+                self.close_connection = True
+                self.end_headers()
 
-            self.send_response(resp.status_code)
-            for k, v in resp.headers.items():
-                if k.lower() not in HOP_BY_HOP:
-                    self.send_header(k, v)
-            self.send_header("Content-Length", str(len(resp_body)))
-            self.end_headers()
-            self.wfile.write(resp_body)
-            log_request(fault, resp.status_code, (time.monotonic() - start) * 1000, path)
+                cut_at = fault[1] if fault and fault[0] == "truncate" else None
+                stall = fault[1] if fault and fault[0] == "stall" else None
+                sent = 0
+                for chunk in resp.iter_bytes():
+                    limit = cut_at if cut_at is not None else (stall[0] if stall else None)
+                    if limit is not None and sent + len(chunk) > limit:
+                        chunk = chunk[: max(0, limit - sent)]
+                    if chunk:
+                        self.wfile.write(chunk)
+                        self.wfile.flush()
+                        sent += len(chunk)
+                    if limit is not None and sent >= limit:
+                        if stall:
+                            time.sleep(stall[1])
+                        break
+            finally:
+                cm.__exit__(None, None, None)
+
+            log_request(fault, status, (time.monotonic() - start) * 1000, path)
 
         do_GET = _handle
         do_POST = _handle
@@ -152,7 +188,7 @@ def serve(upstream: str, port: int):
     handler = make_handler(upstream.rstrip("/"), client)
     httpd = ThreadingHTTPServer(("0.0.0.0", port), handler)
     print(f"Tripwire chaos proxy: forwarding to {upstream} on :{port} "
-          f"(no header -> pass-through; X-Tripwire-Fault: delay:N | error:CODE | truncate:N)")
+          f"(no header -> pass-through; X-Tripwire-Fault: delay:N | error:CODE | truncate:N | stall:N:SECS)")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

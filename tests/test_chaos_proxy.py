@@ -23,7 +23,8 @@ def _free_port():
 
 class _FakeUpstreamHandler(BaseHTTPRequestHandler):
     """A tiny stand-in for a real provider: echoes back a fixed JSON body
-    and records whether the Authorization header reached it unmodified."""
+    (or a real SSE stream of chunks, for /stream paths) and records whether
+    the Authorization header reached it unmodified."""
 
     seen_auth = []
 
@@ -34,6 +35,21 @@ class _FakeUpstreamHandler(BaseHTTPRequestHandler):
         _FakeUpstreamHandler.seen_auth.append(self.headers.get("Authorization"))
         length = int(self.headers.get("Content-Length", 0) or 0)
         self.rfile.read(length)
+
+        if self.path == "/stream":
+            # A real SSE completion: several "data: ..." events, sent one
+            # at a time with small pauses, like a live token stream.
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            for i in range(5):
+                event = f"data: {json.dumps({'choices': [{'delta': {'content': f'tok{i} '}}]})}\n\n".encode()
+                self.wfile.write(event)
+                self.wfile.flush()
+                time.sleep(0.05)
+            self.wfile.write(b"data: [DONE]\n\n")
+            return
+
         body = json.dumps({"id": "chatcmpl-fake", "choices": [{"message": {"content": "real answer"}}]}).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
@@ -71,6 +87,8 @@ def test_parse_fault_variants():
     assert parse_fault("error:503") == ("error", 503)
     assert parse_fault("truncate:80") == ("truncate", 80)
     assert parse_fault("delay") == ("delay", 1.0)
+    assert parse_fault("stall:80:5") == ("stall", (80, 5.0))
+    assert parse_fault("stall") == ("stall", (50, 5.0))
 
 
 def test_passthrough_forwards_untouched(servers):
@@ -105,6 +123,35 @@ def test_delay_fault_holds_the_request(servers):
                     headers={"X-Tripwire-Fault": "delay:0.3"})
     elapsed = time.monotonic() - start
     assert r.status_code == 200
+    assert elapsed >= 0.3
+
+
+def test_streaming_response_is_relayed_chunk_by_chunk(servers):
+    with httpx.stream("POST", servers + "/stream", json={"stream": True}) as r:
+        assert r.status_code == 200
+        events = [line for line in r.iter_lines() if line.startswith("data:")]
+    assert len(events) == 6  # 5 token events + the [DONE] sentinel
+    assert "tok0" in events[0]
+    assert events[-1] == "data: [DONE]"
+
+
+def test_truncate_cuts_a_live_stream_mid_flight(servers):
+    # Each "data: ..." event is ~45 bytes; cutting at 60 bytes should land
+    # inside event #2, well before the real stream would have finished.
+    with httpx.stream("POST", servers + "/stream", json={"stream": True},
+                       headers={"X-Tripwire-Fault": "truncate:60"}) as r:
+        received = b"".join(r.iter_raw())
+    assert len(received) == 60
+    assert b"[DONE]" not in received
+
+
+def test_stall_fault_hangs_then_closes(servers):
+    start = time.monotonic()
+    with httpx.stream("POST", servers + "/stream", json={"stream": True},
+                       headers={"X-Tripwire-Fault": "stall:20:0.3"}) as r:
+        received = b"".join(r.iter_raw())
+    elapsed = time.monotonic() - start
+    assert len(received) == 20
     assert elapsed >= 0.3
 
 
