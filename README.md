@@ -10,7 +10,7 @@
 
 [![CI](https://github.com/ARYANRAJ1121/Tripwire/actions/workflows/ci.yml/badge.svg)](https://github.com/ARYANRAJ1121/Tripwire/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11-blue)
-![Tests](https://img.shields.io/badge/tests-52%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-55%20passing-brightgreen)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![License](https://img.shields.io/badge/license-none%20published-lightgrey)
 
@@ -86,11 +86,11 @@ Only the synthesizer and the semantic verifier actually call the gateway (dashed
 
 | What | How it was checked |
 |---|---|
-| Unit tests | **52** tests, no external services needed (4 embedding-retriever tests fetch small local ONNX models once; the chaos proxy's 9 tests, including a live SSE stream cut mid-event, run against a fake local upstream) |
+| Unit tests | **55** tests, no external services needed (4 embedding-retriever tests fetch small local ONNX models once; the chaos proxy's 12 tests, including a live SSE stream cut mid-event and the optional proxy-token auth gate, run against a fake local upstream) |
 | Container-kill fault | A live Ollama container, actually killed: fails in **13.97s**, recovers in **23.54s** |
 | Budget-exhaustion fault | A real ledger write against COALAI's Postgres: fails in **0.16s**, no wasted retry |
 | Network-partition fault | A real Docker network disconnect: **90s** client timeout vs. the container-kill fault's 14s for the same root problem |
-| Heuristic verifier alone | Full 11-question eval: `verified_rate` **1.00** — including one confidently wrong answer it missed |
+| Heuristic verifier alone | Full 11-question eval (the set at the time): `verified_rate` **1.00** — including one confidently wrong answer it missed |
 | + weak semantic verifier | Re-ran the same eval: `verified_rate` dropped to **0.45**, with real false positives of its own |
 | + stronger judge model | Re-ran again, judge model swapped alone: `verified_rate` **0.64**, caught the original error every time |
 | BM25 vs. embedding + reranker | Measured head-to-head: tied at recall@3 (**1.00 vs 1.00**), the k the pipeline actually uses |
@@ -127,7 +127,7 @@ The throughline: a format/citation-only verifier will tell you a RAG pipeline is
 
 ```powershell
 pip install -r requirements.txt
-pytest tests/ -q                       # 52 unit tests; the 4 embedding-retriever ones download small local models on first run
+pytest tests/ -q                       # 55 unit tests; the 4 embedding-retriever ones download small local models on first run
 ```
 
 Everything above needs no live services (COALAI, Docker) — the embedding-retriever tests do fetch two small ONNX models from Hugging Face on first run only, then run fully offline.
@@ -137,7 +137,7 @@ Everything above needs no live services (COALAI, Docker) — the embedding-retri
 Needs COALAI (a separate, private project — not included here) running locally and a provisioned tenant key in `.env` (`TRIPWIRE_GATEWAY_URL`, `TRIPWIRE_GATEWAY_API_KEY`, `TRIPWIRE_GATEWAY_MODEL`):
 
 ```powershell
-python eval/run_pipeline_eval.py                                # full 11-question live eval -> eval/results/pipeline_latest.json
+python eval/run_pipeline_eval.py                                # full 33-question live eval -> eval/results/pipeline_latest.json
 python run_chaos_scenario.py scenarios/ollama_outage.yaml       # kills the Ollama container mid-query, measures recovery
 python run_chaos_scenario.py scenarios/budget_exhaustion.yaml   # drains the tenant's budget mid-query, measures recovery
 python run_chaos_scenario.py scenarios/network_partition.yaml  # cuts the gateway's network entirely, measures recovery
@@ -171,7 +171,9 @@ X-Tripwire-Fault: stall:80:5     # forward 80 bytes, then hang for 5s before clo
 
 The proxy always forwards the upstream response as a live byte stream rather than buffering it first, so a real `"stream": true` SSE completion is relayed chunk by chunk exactly as the client would see it from the real provider — and `truncate`/`stall` cut that live stream mid-flight, reproducing a connection that dies or freezes partway through a response an agent has already started rendering, not just a short buffered reply.
 
-Every request is logged to `eval/results/chaos_proxy_log.jsonl` (fault, upstream status, latency), so a run leaves the same kind of evidence trail as the other three fault injectors. Covered by 9 of the 52 unit tests, including a real SSE fake-upstream stream cut mid-event — no real provider or network access needed to verify it. This is still new and minimal: one request at a time, no auth of its own by design.
+By default the proxy is fully open, for local/trusted use. If you're exposing it beyond that, start it with `--token SECRET` (or `TRIPWIRE_PROXY_TOKEN`) and callers must present it as a separate `X-Tripwire-Proxy-Token` header — a wrong or missing token gets `401` before anything is forwarded. This is a plain shared secret, not real auth infrastructure: it only protects the proxy itself, not whatever real provider key clients send through it, and it's visible in plaintext without TLS, which the proxy doesn't terminate — put it behind a reverse proxy for that.
+
+Every request is logged to `eval/results/chaos_proxy_log.jsonl` (fault, upstream status, latency), so a run leaves the same kind of evidence trail as the other three fault injectors. Covered by 12 of the 55 unit tests, including a real SSE fake-upstream stream cut mid-event and the token-auth gate — no real provider or network access needed to verify any of it. A live end-to-end run of this proxy (not just its unit tests) is also a GitHub Actions CI gate (`eval/check_chaos_proxy.py`), so a real regression in fault behavior fails CI. This is still minimal: one request at a time, and the token gate is opt-in, not on by default.
 
 <br>
 
@@ -193,7 +195,7 @@ Every request is logged to `eval/results/chaos_proxy_log.jsonl` (fault, upstream
 
 <br>
 
-An 11-question hand-written eval set (`eval/qa_set.json`) — not the originally planned ~100; see `DECISIONS.md` #15 for why — plus a GitHub Actions gate that checks retrieval recall@k on every push. Chaos/live-pipeline checks are deliberately **not** in CI (no COALAI stack on the runner) — see `DECISIONS.md` #16.
+A 33-question hand-written eval set (`eval/qa_set.json`, expanded from an original 11) — still not the originally planned ~100; see `DECISIONS.md` #15 for why — plus a GitHub Actions gate that checks retrieval recall@k on every push (currently **1.00**). CI also now runs a live fault-injection gate against the chaos proxy (`eval/check_chaos_proxy.py`, fake local upstream, no real network) that fails the build if error/truncate/delay/stall stop behaving as documented. What's still deliberately **not** in CI is the full live-pipeline eval and the three COALAI-infrastructure fault injectors (container kill, budget drain, network partition) — none of those run without a real COALAI stack, which the runner doesn't have — see `DECISIONS.md` #16.
 
 </details>
 
@@ -228,7 +230,7 @@ No *per-provider* network fault (e.g. blocking only Groq/OpenRouter egress while
 | Observability | Prometheus `/metrics` exporter computed fresh from eval results + a SQLite trace store on every scrape, Grafana dashboard provisioned from JSON. |
 | Systems reading before writing | Read COALAI's actual source (`accounting/service.py`, `gateway/schemas.py`) before writing any fault-injection SQL or cost-parsing code, to avoid acting on a wrong assumption about undocumented behavior (`DECISIONS.md` #13, #14). |
 | Retrieval | BM25 lexical search with metadata-driven conflict/staleness detection instead of a blind top-k blend. A dense embedding + cross-encoder reranker path (`fastembed`, no torch) was built and measured against BM25 head-to-head rather than assumed better. |
-| Test discipline & CI | 52 unit tests, GitHub Actions regression gate on retrieval recall@k. |
+| Test discipline & CI | 55 unit tests, GitHub Actions gates on retrieval recall@k and live chaos-proxy fault injection. |
 | Infra scripting | `httpx` client against an OpenAI-compatible gateway API, `subprocess`-driven Docker control, raw `psql` for schema-level DB access with no admin API. |
 
 <br>
@@ -257,11 +259,11 @@ src/tripwire/
   chaos_proxy.py   drop-in HTTP proxy for chaos-testing someone else's agent (no COALAI needed)
   pipeline.py      wires the 5 agents + retry loop together
 data/guidelines/   8 guideline documents (6 synthetic, 2 real USPSTF-sourced)
-eval/              qa_set.json, run_*_eval.py, run_retriever_comparison.py, check_regression.py, results/
+eval/              qa_set.json (33 questions), run_*_eval.py, run_retriever_comparison.py, check_regression.py, check_chaos_proxy.py, results/
 scenarios/         chaos scenario YAML configs
 monitoring/        Prometheus scrape config + Grafana provisioning/dashboard
 docker-compose.yml  Prometheus + Grafana (separate from COALAI's own)
-tests/             52 unit tests
+tests/             55 unit tests
 docs/findings.md   full evidence log (F1-F10)
 DECISIONS.md       running decision log with reasoning for every nontrivial call
 OPEN_QUESTIONS.md  what's still unresolved

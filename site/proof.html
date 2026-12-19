@@ -54,7 +54,7 @@
     <div class="container">
       <div class="stat-grid">
         <div class="stat-tile"><div class="num">3</div><div class="label">real fault injectors, run against a live gateway</div></div>
-        <div class="stat-tile"><div class="num">52</div><div class="label">unit tests, all passing in CI</div></div>
+        <div class="stat-tile"><div class="num">55</div><div class="label">unit tests, all passing in CI</div></div>
         <div class="stat-tile"><div class="num">10</div><div class="label">logged findings, numbered F1-F10</div></div>
         <div class="stat-tile"><div class="num">30</div><div class="label">engineering decisions, each with its reasoning</div></div>
       </div>
@@ -227,14 +227,15 @@
       <p class="footer-note mt-3">Source: <code>eval/results/retriever_comparison.json</code>. Reasoning in <a href="https://github.com/ARYANRAJ1121/Tripwire/blob/master/docs/findings.md" rel="noopener">findings F9</a> and <code>DECISIONS.md</code> #26.</p>
 
       <h3 class="fs-105 mt-8 mb-3">What makes CI go red</h3>
-      <p class="section-lede mb-5">Every push and pull request runs two steps: the full unit test suite, and a retrieval regression gate that fails the build if recall@k drops below 0.85. Chaos scenarios and live-pipeline runs are deliberately <strong>not</strong> in CI, there's no COALAI stack (Postgres, Redis, Ollama) available on a GitHub-hosted runner, and claiming otherwise would be dishonest.</p>
+      <p class="section-lede mb-5">Every push and pull request runs three steps: the full unit test suite, a retrieval regression gate that fails the build if recall@k drops below 0.85, and a live fault-injection gate against the chaos proxy (fake local upstream, no real network). The three COALAI-infrastructure fault injectors (container kill, budget drain, network partition) and the full live-pipeline eval are deliberately <strong>not</strong> in CI — there's no COALAI stack (Postgres, Redis, Ollama) available on a GitHub-hosted runner, and claiming otherwise would be dishonest.</p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Check</th><th>Runs in CI</th><th>Last result</th></tr></thead>
           <tbody>
-            <tr><td>Unit tests (<code>pytest tests/ -q</code>)</td><td><span class="pill ok">yes</span></td><td class="num">52 passed</td></tr>
-            <tr><td>Retrieval regression gate (<code>eval/check_regression.py</code>)</td><td><span class="pill ok">yes</span></td><td class="num">recall@k = 1.00 (threshold 0.85)</td></tr>
-            <tr><td>Chaos scenarios (3 fault types)</td><td><span class="pill bad">manual only</span></td><td class="num">no COALAI stack on the runner</td></tr>
+            <tr><td>Unit tests (<code>pytest tests/ -q</code>)</td><td><span class="pill ok">yes</span></td><td class="num">55 passed</td></tr>
+            <tr><td>Retrieval regression gate (<code>eval/check_regression.py</code>)</td><td><span class="pill ok">yes</span></td><td class="num">recall@k = 1.00 (threshold 0.85, 33 questions)</td></tr>
+            <tr><td>Chaos proxy fault-injection gate (<code>eval/check_chaos_proxy.py</code>)</td><td><span class="pill ok">yes</span></td><td class="num">all faults behave as advertised</td></tr>
+            <tr><td>COALAI-infra chaos scenarios (3 fault types)</td><td><span class="pill bad">manual only</span></td><td class="num">no COALAI stack on the runner</td></tr>
           </tbody>
         </table>
       </div>
@@ -290,8 +291,8 @@
         </div>
         <div class="decision-card">
           <span class="num">Decision #15</span>
-          <h3>Eval set is 11 questions, not the originally planned ~100</h3>
-          <p>Hand-writing 100 real, independently verifiable clinical questions is a research task disproportionate to the project's actual point. A smaller, honest set already found a real, serious error (F6), padding to 100 with weaker questions could have diluted it.</p>
+          <h3>Eval set is 33 questions, not the originally planned ~100</h3>
+          <p>Hand-writing 100 real, independently verifiable clinical questions is a research task disproportionate to the project's actual point. Expanded from an original 11 to 33, filling gaps across all 8 guideline documents and adding harder cross-document questions, but still well short of 100 — padding further with weaker questions could dilute real findings like F6.</p>
           <span class="status">Status: Final</span>
         </div>
         <div class="decision-card">
@@ -318,12 +319,12 @@
       <div class="code-block">
         <div class="code-head"><span>powershell, no live services needed</span><button class="copy-btn" data-copy-target="cmd-1">Copy</button></div>
         <pre id="cmd-1"><span class="tok-cmd">pip install -r requirements.txt</span>
-<span class="tok-cmd">pytest tests/ -q</span>  <span class="tok-comment"># 52 unit tests; 4 embedding-retriever ones fetch two small local models on first run only</span></pre>
+<span class="tok-cmd">pytest tests/ -q</span>  <span class="tok-comment"># 55 unit tests; 4 embedding-retriever ones fetch two small local models on first run only</span></pre>
       </div>
 
       <div class="code-block">
         <div class="code-head"><span>powershell, needs COALAI running locally + a provisioned tenant key</span><button class="copy-btn" data-copy-target="cmd-2">Copy</button></div>
-        <pre id="cmd-2"><span class="tok-cmd">python eval/run_pipeline_eval.py</span>                               <span class="tok-comment"># full 11-question live eval</span>
+        <pre id="cmd-2"><span class="tok-cmd">python eval/run_pipeline_eval.py</span>                               <span class="tok-comment"># full 33-question live eval</span>
 <span class="tok-cmd">python run_chaos_scenario.py scenarios/ollama_outage.yaml</span>      <span class="tok-comment"># kills Ollama mid-query, measures recovery</span>
 <span class="tok-cmd">python run_chaos_scenario.py scenarios/budget_exhaustion.yaml</span>  <span class="tok-comment"># drains the budget mid-query</span>
 <span class="tok-cmd">python run_chaos_scenario.py scenarios/network_partition.yaml</span> <span class="tok-comment"># cuts the gateway's network entirely</span></pre>
@@ -342,10 +343,11 @@
       <span class="eyebrow">What this isn't</span>
       <h2 class="section-title">Honest limits, stated plainly, in full</h2>
       <ul class="limits-list">
-        <li><span class="mark">-</span><span>The eval set is 11 questions over 8 guideline documents (6 synthetic, clearly labeled; 2 real USPSTF-sourced). It is not a large-scale benchmark, and was not meant to be one, see Decision #15.</span></li>
+        <li><span class="mark">-</span><span>The eval set is 33 questions over 8 guideline documents (6 synthetic, clearly labeled; 2 real USPSTF-sourced). It is not a large-scale benchmark, and was not meant to be one, see Decision #15.</span></li>
         <li><span class="mark">-</span><span>No <em>per-provider</em> network fault (blocking only Groq or OpenRouter while another provider stays reachable). That needs a TLS-aware proxy with a DNS/hosts redirect, scoped out as too fragile to build and verify correctly without extensive live iteration. A full network partition was built instead (F10), which is a real, different, measured fault, just not provider-scoped.</span></li>
-        <li><span class="mark">-</span><span>Chaos scenarios and live-pipeline runs are not part of CI. There is no COALAI stack available on a hosted GitHub Actions runner.</span></li>
+        <li><span class="mark">-</span><span>The three COALAI-infrastructure fault injectors (container kill, budget drain, network partition) and the full live-pipeline eval are not part of CI. There is no COALAI stack available on a hosted GitHub Actions runner. The chaos proxy's fault injection is a separate CI gate (it only needs a fake local upstream), but that does not cover the other three.</span></li>
         <li><span class="mark">-</span><span>Live eval runs can hit Groq's free-tier rate limit under concurrency, producing a lower <code>verified_rate</code> that reflects the rate limit, not the pipeline. This is disclosed directly in the findings log (F10's caveat) rather than hidden by re-running until clean.</span></li>
+        <li><span class="mark">-</span><span>The chaos proxy's shared-secret auth (<code>--token</code>) is opt-in, not on by default, and is a plain header check, not real auth infrastructure — it doesn't terminate TLS, so the token is plaintext on the wire without one in front of it.</span></li>
         <li><span class="mark">-</span><span>This repository has no published license. It is not open source, and nothing here should be reused without asking first.</span></li>
       </ul>
 

@@ -10,10 +10,11 @@ Every claim the site makes must trace to a row here. Verified against the repo a
 | No license file exists | `ls LICENSE*` -> not found. **Site must not call this open source or state any license.** All rights reserved by default. |
 | Python 3.11, `pip install -r requirements.txt` | `.github/workflows/ci.yml`, `requirements.txt` |
 | Dependencies: `httpx`, `rank-bm25`, `pyyaml`, `pytest`, `fastembed`, `numpy`, `prometheus-client` | `requirements.txt` (verbatim) |
-| CI runs on every push/PR: unit tests + a retrieval regression gate, nothing else | `.github/workflows/ci.yml` (two steps only: `pytest tests/ -q`, `eval/check_regression.py`) |
-| CI does **not** run the chaos scenarios or live pipeline (no COALAI stack on the runner) | `DECISIONS.md` #16, confirmed absent from `.github/workflows/ci.yml` |
-| 52 unit tests, all passing | Ran `pytest tests/ -q` myself just now: `52 passed in 22.38s` |
-| Retrieval regression gate passes: recall@k = 1.00 (threshold 0.85) | Ran `python eval/check_regression.py` myself just now: `OK: recall@k = 1.00, meets threshold 0.85` |
+| CI runs on every push/PR: unit tests, a retrieval regression gate, and a live chaos-proxy fault-injection gate (fake local upstream, no real network) | `.github/workflows/ci.yml` (three steps: `pytest tests/ -q`, `eval/check_regression.py`, `eval/check_chaos_proxy.py`) |
+| CI does **not** run the three COALAI-infrastructure chaos scenarios or the full live pipeline (no COALAI stack on the runner) | `DECISIONS.md` #16, confirmed absent from `.github/workflows/ci.yml` |
+| 55 unit tests, all passing | Ran `pytest tests/ -q` myself just now: `55 passed in 30.56s` |
+| Retrieval regression gate passes: recall@k = 1.00 (threshold 0.85, 33 questions) | Ran `python eval/check_regression.py` myself just now: `OK: recall@k = 1.00, meets threshold 0.85` |
+| Chaos proxy fault-injection gate passes | Ran `python eval/check_chaos_proxy.py` myself just now: `OK: chaos proxy fault injection (pass-through, error, truncate, delay, stall) all behave as advertised` |
 | Test files (13): budget-fault, chaos-proxy, check-regression, conflict-check, corpus, embedding-retriever, metrics-server, network-fault, pipeline-resilience, retrieval, semantic-verifier, trace-store, verifier | `ls tests/` |
 
 ## Pipeline (the test workload)
@@ -34,7 +35,7 @@ Every claim the site makes must trace to a row here. Verified against the repo a
 |---|---|---|
 | Corpus is **8** guideline documents, not 9 | `ls data/guidelines/ \| wc -l` -> 8, verified by listing filenames | **README currently says "9-document corpus" — this is a stale/wrong number in the README itself, found while fact-checking for the site. The site must use the correct count (8), not copy the README's number.** |
 | Of those 8: 2 are real, USPSTF-sourced (have `source_url` in frontmatter): `aspirin-2016.md`, `aspirin-2022.md`. The other 6 are synthetic, clearly labeled as such | `grep -l source_url data/guidelines/*.md` |
-| Eval set is 11 hand-written questions, not the originally-planned ~100 | `python -c "import json; print(len(json.load(open('eval/qa_set.json'))))"` -> 11; reasoning in `DECISIONS.md` #15 |
+| Eval set is 33 hand-written questions (expanded from an original 11), not the originally-planned ~100 | `python -c "import json; print(len(json.load(open('eval/qa_set.json'))))"` -> 33; reasoning in `DECISIONS.md` #15 |
 
 ## Chaos fault injectors (3 total, all run against the real, live COALAI gateway)
 
