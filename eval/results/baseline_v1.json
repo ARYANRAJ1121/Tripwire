@@ -1,6 +1,6 @@
 {
   "k": 3,
-  "n_questions": 11,
+  "n_questions": 33,
   "recall_at_k": 1.0,
   "live": false,
   "rows": [
@@ -147,6 +147,296 @@
         "aspirin-2016",
         "aspirin-2022",
         "lipid-2022"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q12",
+      "query": "What is second-line therapy for stage 2 hypertension with type 2 diabetes under the 2018 guideline, and when should it be added?",
+      "expected": [
+        "htn-2018"
+      ],
+      "retrieved": [
+        "htn-2018",
+        "htn-2023",
+        "lipid-2022"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q13",
+      "query": "What systolic and diastolic blood pressure thresholds define stage 2 hypertension per the 2018 guideline?",
+      "expected": [
+        "htn-2018"
+      ],
+      "retrieved": [
+        "anticoag-2022",
+        "htn-2018",
+        "htn-2023"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q14",
+      "query": "Why does the 2023 hypertension update prefer an ACE inhibitor or ARB over a thiazide diuretic for diabetic patients?",
+      "expected": [
+        "htn-2023"
+      ],
+      "retrieved": [
+        "anticoag-2022",
+        "htn-2018",
+        "htn-2023"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q15",
+      "query": "What second-line add-on therapy does the 2023 hypertension guideline recommend if blood pressure isn't controlled after 4 weeks on first-line treatment?",
+      "expected": [
+        "htn-2023"
+      ],
+      "retrieved": [
+        "htn-2018",
+        "htn-2023",
+        "lipid-2022"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q16",
+      "query": "Per the 2019 VTE guideline, what happens after the initial 3-month course of anticoagulation for a first unprovoked VTE?",
+      "expected": [
+        "anticoag-2019"
+      ],
+      "retrieved": [
+        "anticoag-2019",
+        "anticoag-2022",
+        "aspirin-2022"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q17",
+      "query": "What evidence basis did the 2022 VTE guideline cite for extending anticoagulation indefinitely in low bleeding-risk patients?",
+      "expected": [
+        "anticoag-2022"
+      ],
+      "retrieved": [
+        "anticoag-2019",
+        "anticoag-2022",
+        "aspirin-2022"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q18",
+      "query": "What two components make up the step-up therapy recommended by the 2021 asthma guideline for patients uncontrolled on low-dose ICS alone?",
+      "expected": [
+        "asthma-2021"
+      ],
+      "retrieved": [
+        "anticoag-2019",
+        "aspirin-2016",
+        "asthma-2021"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q19",
+      "query": "Does the 2021 asthma guideline recommend adding a long-acting beta agonist, or increasing the inhaled corticosteroid dose, as the next step?",
+      "expected": [
+        "asthma-2021"
+      ],
+      "retrieved": [
+        "anticoag-2022",
+        "asthma-2021",
+        "htn-2018"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q20",
+      "query": "What LDL level and cardiovascular risk score together trigger a high-intensity statin recommendation per the 2022 lipid guideline?",
+      "expected": [
+        "lipid-2022"
+      ],
+      "retrieved": [
+        "anticoag-2022",
+        "aspirin-2016",
+        "lipid-2022"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q21",
+      "query": "For a patient with 25% 10-year cardiovascular risk and LDL of 150 mg/dL, what statin intensity does the 2022 lipid guideline recommend first-line?",
+      "expected": [
+        "lipid-2022"
+      ],
+      "retrieved": [
+        "aspirin-2016",
+        "aspirin-2022",
+        "lipid-2022"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q22",
+      "query": "What age range did the 2016 USPSTF aspirin recommendation specify for starting aspirin at 10% or greater 10-year cardiovascular risk?",
+      "expected": [
+        "aspirin-2016"
+      ],
+      "retrieved": [
+        "aspirin-2016",
+        "aspirin-2022",
+        "lipid-2022"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q23",
+      "query": "Besides cardiovascular disease, what other condition did the 2016 USPSTF aspirin statement recommend aspirin to help prevent?",
+      "expected": [
+        "aspirin-2016"
+      ],
+      "retrieved": [
+        "aspirin-2016",
+        "aspirin-2022",
+        "htn-2023"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q24",
+      "query": "What does the 2022 USPSTF statement recommend for adults aged 60 and older regarding starting low-dose aspirin for primary prevention?",
+      "expected": [
+        "aspirin-2022"
+      ],
+      "retrieved": [
+        "aspirin-2016",
+        "aspirin-2022",
+        "lipid-2022"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q25",
+      "query": "Is colorectal cancer prevention still part of the current USPSTF aspirin recommendation?",
+      "expected": [
+        "aspirin-2022"
+      ],
+      "retrieved": [
+        "anticoag-2019",
+        "aspirin-2016",
+        "aspirin-2022"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q26",
+      "query": "A diabetic patient with stage 2 hypertension asks why their doctor switched them from a thiazide diuretic to an ACE inhibitor between the 2018 and 2023 guidance -- what changed?",
+      "expected": [
+        "htn-2018",
+        "htn-2023"
+      ],
+      "retrieved": [
+        "aspirin-2016",
+        "htn-2018",
+        "htn-2023"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q27",
+      "query": "How did the recommended duration of anticoagulation after a first unprovoked VTE change between the 2019 and 2022 guidelines for a patient with low bleeding risk?",
+      "expected": [
+        "anticoag-2019",
+        "anticoag-2022"
+      ],
+      "retrieved": [
+        "anticoag-2019",
+        "anticoag-2022",
+        "aspirin-2022"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q28",
+      "query": "A 65-year-old with no history of cardiovascular disease asks whether to start aspirin now that USPSTF guidance has changed since 2016 -- what should they be told?",
+      "expected": [
+        "aspirin-2016",
+        "aspirin-2022"
+      ],
+      "retrieved": [
+        "aspirin-2016",
+        "aspirin-2022",
+        "lipid-2022"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q29",
+      "query": "The 2022 aspirin and 2022 lipid guidelines both use 10-year cardiovascular risk to decide treatment -- what risk threshold does the aspirin guideline use, versus the risk and LDL thresholds the lipid guideline uses?",
+      "expected": [
+        "aspirin-2022",
+        "lipid-2022"
+      ],
+      "retrieved": [
+        "aspirin-2016",
+        "aspirin-2022",
+        "lipid-2022"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q30",
+      "query": "What systolic and diastolic blood pressure thresholds define stage 2 hypertension per the 2023 update?",
+      "expected": [
+        "htn-2023"
+      ],
+      "retrieved": [
+        "anticoag-2022",
+        "htn-2018",
+        "htn-2023"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q31",
+      "query": "Does the 2021 asthma maintenance guideline apply to adult or pediatric patients?",
+      "expected": [
+        "asthma-2021"
+      ],
+      "retrieved": [
+        "aspirin-2016",
+        "asthma-2021",
+        "htn-2023"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q32",
+      "query": "What two criteria must both be met for high-intensity statin therapy to be first-line per the 2022 lipid guideline?",
+      "expected": [
+        "lipid-2022"
+      ],
+      "retrieved": [
+        "anticoag-2022",
+        "htn-2023",
+        "lipid-2022"
+      ],
+      "hit": true
+    },
+    {
+      "id": "q33",
+      "query": "Did the 2022 USPSTF aspirin statement replace the 2016 recommendation, and is it the current guidance?",
+      "expected": [
+        "aspirin-2022"
+      ],
+      "retrieved": [
+        "anticoag-2022",
+        "aspirin-2016",
+        "aspirin-2022"
       ],
       "hit": true
     }

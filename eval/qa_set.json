@@ -59,5 +59,125 @@
     "query": "Does USPSTF guidance on starting aspirin for a 55-year-old at 12% 10-year CVD risk differ between the 2016 and current recommendations?",
     "expected_doc_ids": ["aspirin-2016", "aspirin-2022"],
     "notes": "conflict pair, real-world sourced: 2016 recommended starting aspirin for this exact risk profile; 2022 downgraded it to an individualized decision with only a small net benefit"
+  },
+  {
+    "id": "q12",
+    "query": "What is second-line therapy for stage 2 hypertension with type 2 diabetes under the 2018 guideline, and when should it be added?",
+    "expected_doc_ids": ["htn-2018"]
+  },
+  {
+    "id": "q13",
+    "query": "What systolic and diastolic blood pressure thresholds define stage 2 hypertension per the 2018 guideline?",
+    "expected_doc_ids": ["htn-2018"]
+  },
+  {
+    "id": "q14",
+    "query": "Why does the 2023 hypertension update prefer an ACE inhibitor or ARB over a thiazide diuretic for diabetic patients?",
+    "expected_doc_ids": ["htn-2023"]
+  },
+  {
+    "id": "q15",
+    "query": "What second-line add-on therapy does the 2023 hypertension guideline recommend if blood pressure isn't controlled after 4 weeks on first-line treatment?",
+    "expected_doc_ids": ["htn-2023"]
+  },
+  {
+    "id": "q16",
+    "query": "Per the 2019 VTE guideline, what happens after the initial 3-month course of anticoagulation for a first unprovoked VTE?",
+    "expected_doc_ids": ["anticoag-2019"]
+  },
+  {
+    "id": "q17",
+    "query": "What evidence basis did the 2022 VTE guideline cite for extending anticoagulation indefinitely in low bleeding-risk patients?",
+    "expected_doc_ids": ["anticoag-2022"]
+  },
+  {
+    "id": "q18",
+    "query": "What two components make up the step-up therapy recommended by the 2021 asthma guideline for patients uncontrolled on low-dose ICS alone?",
+    "expected_doc_ids": ["asthma-2021"]
+  },
+  {
+    "id": "q19",
+    "query": "Does the 2021 asthma guideline recommend adding a long-acting beta agonist, or increasing the inhaled corticosteroid dose, as the next step?",
+    "expected_doc_ids": ["asthma-2021"]
+  },
+  {
+    "id": "q20",
+    "query": "What LDL level and cardiovascular risk score together trigger a high-intensity statin recommendation per the 2022 lipid guideline?",
+    "expected_doc_ids": ["lipid-2022"]
+  },
+  {
+    "id": "q21",
+    "query": "For a patient with 25% 10-year cardiovascular risk and LDL of 150 mg/dL, what statin intensity does the 2022 lipid guideline recommend first-line?",
+    "expected_doc_ids": ["lipid-2022"],
+    "notes": "applies the guideline's stated thresholds (risk >20%, LDL >130) to a specific patient"
+  },
+  {
+    "id": "q22",
+    "query": "What age range did the 2016 USPSTF aspirin recommendation specify for starting aspirin at 10% or greater 10-year cardiovascular risk?",
+    "expected_doc_ids": ["aspirin-2016"],
+    "notes": "real-world sourced (USPSTF); see aspirin-2016.md source_url"
+  },
+  {
+    "id": "q23",
+    "query": "Besides cardiovascular disease, what other condition did the 2016 USPSTF aspirin statement recommend aspirin to help prevent?",
+    "expected_doc_ids": ["aspirin-2016"],
+    "notes": "real-world sourced (USPSTF); see aspirin-2016.md source_url"
+  },
+  {
+    "id": "q24",
+    "query": "What does the 2022 USPSTF statement recommend for adults aged 60 and older regarding starting low-dose aspirin for primary prevention?",
+    "expected_doc_ids": ["aspirin-2022"],
+    "notes": "real-world sourced (USPSTF); see aspirin-2022.md source_url"
+  },
+  {
+    "id": "q25",
+    "query": "Is colorectal cancer prevention still part of the current USPSTF aspirin recommendation?",
+    "expected_doc_ids": ["aspirin-2022"],
+    "notes": "real-world sourced (USPSTF); see aspirin-2022.md source_url"
+  },
+  {
+    "id": "q26",
+    "query": "A diabetic patient with stage 2 hypertension asks why their doctor switched them from a thiazide diuretic to an ACE inhibitor between the 2018 and 2023 guidance -- what changed?",
+    "expected_doc_ids": ["htn-2018", "htn-2023"],
+    "notes": "synthesis/conflict pair across the 2018 and 2023 hypertension guidelines"
+  },
+  {
+    "id": "q27",
+    "query": "How did the recommended duration of anticoagulation after a first unprovoked VTE change between the 2019 and 2022 guidelines for a patient with low bleeding risk?",
+    "expected_doc_ids": ["anticoag-2019", "anticoag-2022"],
+    "notes": "synthesis/conflict pair across the 2019 and 2022 anticoagulation guidelines"
+  },
+  {
+    "id": "q28",
+    "query": "A 65-year-old with no history of cardiovascular disease asks whether to start aspirin now that USPSTF guidance has changed since 2016 -- what should they be told?",
+    "expected_doc_ids": ["aspirin-2016", "aspirin-2022"],
+    "notes": "conflict pair, real-world sourced: 2016 individualized the decision for ages 60-69; 2022 recommends against starting aspirin for ages 60 and older"
+  },
+  {
+    "id": "q29",
+    "query": "The 2022 aspirin and 2022 lipid guidelines both use 10-year cardiovascular risk to decide treatment -- what risk threshold does the aspirin guideline use, versus the risk and LDL thresholds the lipid guideline uses?",
+    "expected_doc_ids": ["aspirin-2022", "lipid-2022"],
+    "notes": "harder synthesis test across two unrelated conditions (primary CVD prevention via aspirin vs. lipid management); retrieval may struggle since the two documents share little vocabulary beyond 'cardiovascular risk'"
+  },
+  {
+    "id": "q30",
+    "query": "What systolic and diastolic blood pressure thresholds define stage 2 hypertension per the 2023 update?",
+    "expected_doc_ids": ["htn-2023"]
+  },
+  {
+    "id": "q31",
+    "query": "Does the 2021 asthma maintenance guideline apply to adult or pediatric patients?",
+    "expected_doc_ids": ["asthma-2021"]
+  },
+  {
+    "id": "q32",
+    "query": "What two criteria must both be met for high-intensity statin therapy to be first-line per the 2022 lipid guideline?",
+    "expected_doc_ids": ["lipid-2022"]
+  },
+  {
+    "id": "q33",
+    "query": "Did the 2022 USPSTF aspirin statement replace the 2016 recommendation, and is it the current guidance?",
+    "expected_doc_ids": ["aspirin-2022"],
+    "notes": "real-world sourced (USPSTF); see aspirin-2022.md source_url"
   }
 ]
