@@ -10,11 +10,11 @@
 
 [![CI](https://github.com/ARYANRAJ1121/Tripwire/actions/workflows/ci.yml/badge.svg)](https://github.com/ARYANRAJ1121/Tripwire/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11-blue)
-![Tests](https://img.shields.io/badge/tests-43%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-49%20passing-brightgreen)
 ![Status](https://img.shields.io/badge/status-active-success)
 ![License](https://img.shields.io/badge/license-none%20published-lightgrey)
 
-[**Quickstart**](#quickstart) &nbsp;·&nbsp; [**Architecture**](#how-a-question-moves-through-the-pipeline) &nbsp;·&nbsp; [**Findings**](#verified-so-far) &nbsp;·&nbsp; [**Repo layout**](#repo-layout)
+[**Quickstart**](#quickstart) &nbsp;·&nbsp; [**Architecture**](#how-a-question-moves-through-the-pipeline) &nbsp;·&nbsp; [**Findings**](#verified-so-far) &nbsp;·&nbsp; [**Bring your own agent**](#bring-your-own-agent) &nbsp;·&nbsp; [**Repo layout**](#repo-layout)
 
 </div>
 
@@ -86,7 +86,7 @@ Only the synthesizer and the semantic verifier actually call the gateway (dashed
 
 | What | How it was checked |
 |---|---|
-| Unit tests | **43** tests, no external services needed (4 embedding-retriever tests fetch small local ONNX models once) |
+| Unit tests | **49** tests, no external services needed (4 embedding-retriever tests fetch small local ONNX models once; the chaos proxy's 6 tests run against a fake local upstream) |
 | Container-kill fault | A live Ollama container, actually killed: fails in **13.97s**, recovers in **23.54s** |
 | Budget-exhaustion fault | A real ledger write against COALAI's Postgres: fails in **0.16s**, no wasted retry |
 | Network-partition fault | A real Docker network disconnect: **90s** client timeout vs. the container-kill fault's 14s for the same root problem |
@@ -127,7 +127,7 @@ The throughline: a format/citation-only verifier will tell you a RAG pipeline is
 
 ```powershell
 pip install -r requirements.txt
-pytest tests/ -q                       # 43 unit tests; the 4 embedding-retriever ones download small local models on first run
+pytest tests/ -q                       # 49 unit tests; the 4 embedding-retriever ones download small local models on first run
 ```
 
 Everything above needs no live services (COALAI, Docker) — the embedding-retriever tests do fetch two small ONNX models from Hugging Face on first run only, then run fully offline.
@@ -149,6 +149,26 @@ python run_chaos_scenario.py scenarios/network_partition.yaml  # cuts the gatewa
 python run_metrics_server.py        # exposes eval/results + trace store as Prometheus metrics on :9108
 docker compose up -d                # brings up Prometheus (:9091) + Grafana (:3001, dashboard auto-provisioned)
 ```
+
+<br>
+
+## Bring your own agent
+
+The three fault injectors above work by reaching directly into COALAI's own Docker container and Postgres ledger — that only works because COALAI is this project's own system under test. You can't do that to someone else's infrastructure.
+
+For a third party who wants to chaos-test *their own* OpenAI-compatible agent, the honest equivalent is a drop-in proxy (`src/tripwire/chaos_proxy.py`): point your existing client's `base_url` at it instead of your real provider, nothing else changes. With no special header it's a pure pass-through — safe to leave wired in permanently — and it never inspects or stores your API key, only relays whatever `Authorization` header your client already sends. Add one header per request to turn on a fault:
+
+```powershell
+python -m tripwire.chaos_proxy --upstream https://api.openai.com/v1 --port 9109
+```
+
+```
+X-Tripwire-Fault: delay:5        # hold the request open 5s, then forward it normally
+X-Tripwire-Fault: error:503      # return a synthetic error, never forward upstream
+X-Tripwire-Fault: truncate:80    # forward, then cut the response to 80 bytes
+```
+
+Every request is logged to `eval/results/chaos_proxy_log.jsonl` (fault, upstream status, latency), so a run leaves the same kind of evidence trail as the other three fault injectors. Covered by 6 of the 49 unit tests, run against a fake local upstream server — no real provider or network access needed to verify it. This is new and minimal: one request at a time, no streaming-response fault injection yet, no auth of its own by design.
 
 <br>
 
@@ -205,7 +225,7 @@ No *per-provider* network fault (e.g. blocking only Groq/OpenRouter egress while
 | Observability | Prometheus `/metrics` exporter computed fresh from eval results + a SQLite trace store on every scrape, Grafana dashboard provisioned from JSON. |
 | Systems reading before writing | Read COALAI's actual source (`accounting/service.py`, `gateway/schemas.py`) before writing any fault-injection SQL or cost-parsing code, to avoid acting on a wrong assumption about undocumented behavior (`DECISIONS.md` #13, #14). |
 | Retrieval | BM25 lexical search with metadata-driven conflict/staleness detection instead of a blind top-k blend. A dense embedding + cross-encoder reranker path (`fastembed`, no torch) was built and measured against BM25 head-to-head rather than assumed better. |
-| Test discipline & CI | 43 unit tests, GitHub Actions regression gate on retrieval recall@k. |
+| Test discipline & CI | 49 unit tests, GitHub Actions regression gate on retrieval recall@k. |
 | Infra scripting | `httpx` client against an OpenAI-compatible gateway API, `subprocess`-driven Docker control, raw `psql` for schema-level DB access with no admin API. |
 
 <br>
@@ -231,13 +251,14 @@ src/tripwire/
   embedding_retriever.py  EmbeddingRetriever, HybridRetriever (fastembed, opt-in)
   trace_store.py   SQLite record of every pipeline run
   gateway_client.py  COALAI API client
+  chaos_proxy.py   drop-in HTTP proxy for chaos-testing someone else's agent (no COALAI needed)
   pipeline.py      wires the 5 agents + retry loop together
 data/guidelines/   8 guideline documents (6 synthetic, 2 real USPSTF-sourced)
 eval/              qa_set.json, run_*_eval.py, run_retriever_comparison.py, check_regression.py, results/
 scenarios/         chaos scenario YAML configs
 monitoring/        Prometheus scrape config + Grafana provisioning/dashboard
 docker-compose.yml  Prometheus + Grafana (separate from COALAI's own)
-tests/             43 unit tests
+tests/             49 unit tests
 docs/findings.md   full evidence log (F1-F10)
 DECISIONS.md       running decision log with reasoning for every nontrivial call
 OPEN_QUESTIONS.md  what's still unresolved

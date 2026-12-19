@@ -12,9 +12,9 @@ Every claim the site makes must trace to a row here. Verified against the repo a
 | Dependencies: `httpx`, `rank-bm25`, `pyyaml`, `pytest`, `fastembed`, `numpy`, `prometheus-client` | `requirements.txt` (verbatim) |
 | CI runs on every push/PR: unit tests + a retrieval regression gate, nothing else | `.github/workflows/ci.yml` (two steps only: `pytest tests/ -q`, `eval/check_regression.py`) |
 | CI does **not** run the chaos scenarios or live pipeline (no COALAI stack on the runner) | `DECISIONS.md` #16, confirmed absent from `.github/workflows/ci.yml` |
-| 43 unit tests, all passing | Ran `pytest tests/ -q` myself just now: `43 passed in 7.19s` |
+| 49 unit tests, all passing | Ran `pytest tests/ -q` myself just now: `49 passed in 17.27s` |
 | Retrieval regression gate passes: recall@k = 1.00 (threshold 0.85) | Ran `python eval/check_regression.py` myself just now: `OK: recall@k = 1.00, meets threshold 0.85` |
-| Test files (12): budget-fault, check-regression, conflict-check, corpus, embedding-retriever, metrics-server, network-fault, pipeline-resilience, retrieval, semantic-verifier, trace-store, verifier | `ls tests/` |
+| Test files (13): budget-fault, chaos-proxy, check-regression, conflict-check, corpus, embedding-retriever, metrics-server, network-fault, pipeline-resilience, retrieval, semantic-verifier, trace-store, verifier | `ls tests/` |
 
 ## Pipeline (the test workload)
 
