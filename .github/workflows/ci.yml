@@ -17,3 +17,5 @@ jobs:
         run: python -m pytest tests/ -q
       - name: Retrieval regression gate
         run: python eval/check_regression.py
+      - name: Chaos proxy fault-injection gate
+        run: python eval/check_chaos_proxy.py
